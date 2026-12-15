@@ -84,6 +84,14 @@ docs-check, host tests). 184 test sections ran. Result: **exit 2**, caused by th
 Also: the aarch64 half of the driver tests was **skipped** (`no aarch64-linux-gnu-gcc or qemu-aarch64`);
 `gcc-aarch64-linux-gnu` and `qemu-user` still need installing.
 
+### Loader build check on ARM64 Linux
+
+With the `metroid` package copied into `arch/arm64/boot/dts/metroid/`, `arch/arm64/boot/build.sh` in
+the VM produces `loader.efi` (462,848 bytes) with clang/lld. `build/boards/platforms.h` still lists
+only `popsicle` and `qemu-virt`: that table is filled from boards that have a `loader { }` section,
+and `metroid` has none yet (framebuffer base etc. are unknown until the UEFI/loader runs on the phone
+or the live device tree is read). The build itself is clean on ARM64.
+
 ### Still to install / fetch
 
 - `qemu-user` and `gcc-aarch64-linux-gnu` — installing (for the aarch64 test runs)

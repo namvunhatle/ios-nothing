@@ -27,7 +27,7 @@ More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md)
 
 | Gate | What | State (2026-12-16) |
 | --- | --- | --- |
-| G0 | Offline groundwork: firmware, kernel source, package skeleton, Linux ARM64 build env, repo/CI | **In progress** — stock images extracted and verified, merged `phone.dts` built, `metroid` package passes `tools/boards.py check`, VM + theos ready; `make check` has 2 failing host tests to investigate; Rust/`ipsw`/IPSW still to install |
+| G0 | Offline groundwork: firmware, kernel source, package skeleton, Linux ARM64 build env, repo/CI | **In progress** — stock images + OTA `vendor`/`odm` extracted and verified, merged `phone.dts` built, `metroid` package passes `tools/boards.py check`, VM has the complete toolchain (theos, Rust 1.99.1 + iOS target, `ipsw`, IPSW 24A437 verified), stock `uefi.img` drivers extracted; open: `make check` has 2 failing host tests (#15), UEFI platform package not yet written |
 | G1 | Phone data: bootloader unlock, pull live FDT/UEFI/firmware with temp root, DSU check | Not started (needs the phone) |
 | G2 | UEFI (Mu-Silicium port for SM8735 / `metroid`) starts with `fastboot boot` | Not started — no public SM8735 package exists; offline we already have the stock `uefi.img`, its 175 extracted UEFI driver files and the panel XML |
 | G3 | HakiOS loader + kernel log on the phone's screen (`phone_first`) | Not started |

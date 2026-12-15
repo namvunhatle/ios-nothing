@@ -8,8 +8,8 @@ are extracted.
 
 | Field | Value | Source |
 | --- | --- | --- |
-| Model | Nothing Phone (3) | — |
-| Device codename | `metroid` | Nothing Archive, LineageOS device trees |
+| Model | Nothing Phone (3), model **A024** | vendor `build.prop` (`ro.product.vendor.model=A024`) |
+| Device codename | `metroid` (`ro.product.vendor.device=Metroid`, `ro.product.board=sun`) | Nothing Archive, LineageOS device trees, vendor `build.prop` |
 | Board name | `arbok` | kernel source `tuna-arbok-common-overlay.dtsi`, LineageOS `build_tuna_dtb.sh` |
 | SoC | SM8735 (Snapdragon 8s Gen 4) | `NothingOSS/android_kernel_msm-6.6_nothing_sm8735` description |
 | Platform / DTS family | `tuna` (clock headers use `sun` names) | kernel source `tuna.dtsi`, `gcc-tuna.c` |
@@ -29,6 +29,7 @@ are extracted.
 | `init_boot.img` | 8,388,608 | `6554b818…ade734e94` | init_boot |
 | `vbmeta*.img` | 8,192 / 4,096 / 4,096 | see hash list | verification blocks |
 | `uefi.img` | 2,797,568 | `77de75d4…be04` | Qualcomm UEFI (ELF64 ARM, "UEFI DXE") from the phone's firmware set |
+| Full OTA zip (`Metroid_C5.0-260924-2115.zip`) | 7,705,325,772 | `1db1ae79…f9724b` | payload.bin stored; `vendor` (4,488,921,088 B, EROFS) and `odm` (1,134,592 B, EROFS) extracted offline and inspected; zip deleted afterwards to save disk |
 
 ### How the merged `phone.dts` was made (offline, without the phone)
 
@@ -93,14 +94,16 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 | Touch | **FocalTech** `focaltech,fts_ts` on SPI `qupv3_se4_spi` (`0xa90000`), IRQ GPIO 176, reset GPIO 189, max 10 fingers, panel 1260×2800, supplies `vdd` = L22B, `iovcc` = L1D | Candidates: `touch-ft3658u` (FocalTech on SPI) or `touch-ft5x06` (I2C, not this wiring); wiring still to be completed in `touch { }` |
 | Haptics | Awinic `awinic,haptic_hv@5a` on I2C `i2c@89c000` (`qupv3_se15_i2c`), reset GPIO 128, IRQ GPIO 175, AW869x configuration block; plus `qcom,hv-haptics@f000` in PMIH010x | `haptic-aw86927` (Awinic AW86927) is the closest existing part driver — chip ID to confirm |
 | Glyph Matrix | `Nothing,matrix_leds_spi` on SPI `qupv3_se10_spi` (`0x888000`), LDO enable on GPIO 79, pinctrl states `matrix_leds_power_on/off` | New driver (no rear display; this replaces popsicle's `rear-display`) |
-| Wi-Fi / Bluetooth | **WCN7750** ("kiwi WLAN"): `qcom,wcn7750`, `qcom,wcn7750-bt`, `qcom,btfmswr_slave`; BT wake keys `enable-ppid` 1675, `sw-ctrl` 80; Wi-Fi pins `<35 4 80>` | Existing parts are WCN6750 and Peach (WCN7880-class) — WCN7750 needs its own bring-up |
-| Audio | WCD939x codec (+ WCD9378 nodes), WSA884x speaker amps on SoundWire, `tfa,tfa98xx`, LPASS WSA macro, PMIH010x SWR haptics; sound card `tuna-qrd-snd-card`; mic codec reset GPIO 150 | Not AW88261 / WCD938x: audio needs new work |
+| Wi-Fi / Bluetooth | **WCN7750** ("kiwi WLAN"): `qcom,wcn7750`, `qcom,wcn7750-bt`, `qcom,btfmswr_slave`; BT wake keys `enable-ppid` 1675, `sw-ctrl` 80; Wi-Fi pins `<35 4 80>`. Vendor `firmware/wlan/qca_cld/` ships `wcn7750/` and `kiwi_v2/` config dirs (`WCNSS_qcom_cfg.ini`, `wlan_mac.bin`); WLAN firmware blobs sit in the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`) | Existing parts are WCN6750 and Peach — WCN7750 needs its own bring-up |
+| Audio | WCD939x codec (+ WCD9378 nodes), WSA884x speaker amps on SoundWire, `tfa,tfa98xx`, LPASS WSA macro, PMIH010x SWR haptics; sound card `tuna-qrd-snd-card`; mic codec reset GPIO 150; ACDB calibration at `etc/acdbdata/tuna_qrd/QRD_tuna_acdb_cal.acdb` | Not AW88261 / WCD938x: audio needs new work |
+| Cameras | From vendor `lib64/camera/*arbok*`: **wide = OmniVision OV50H** (`arbok_wide_p24c256f_ov50h`), **front = Samsung S5KJN1** (`arbok_front_p24c128g_s5kjn1`), **ultra-wide = Samsung S5KJN1** (`arbok_ultrawide_p24c128g_s5kjn1`), **telephoto = Samsung S5KJN5** (`arbok_tele_p24c256f_s5kjn5`). Camera ICP firmware `CAMERA_ICP.*` in `vendor/firmware` | ios-hyper's `camera-sm8850`/`camera-sm7325` parts are for other sensors/ISP wiring — new port needed |
 | Fingerprint | `goodix,fingerprint` | Not needed for Darwin |
+| Haptics config | `etc/Hapticsconfig.xml` + `etc/HapticsPolicy.xml` in vendor | with the Awinic AW869x part above |
 | PMICs | PMK8550 (slave 0: PON at `0x1300`, RTC at `0x6100`), PMXR2230 (slave 1: GPIO6 = volume up, UFS/TS supplies), PM8550VS (C/D/E/F/G/J), PM8550VE (D/F/G/I), PMR735D, PM8010 (M/N), PMD802X, PMIH010x (slave 7: hv-haptics, eusb2 repeater) | `buttons-pmic` and `rtc` are data; `torch-pm8350c` needs the right flash part (not confirmed yet) |
 | Charger / gauge | `qcom,battery-charger`, `qcom,charger-ulog-glink` (PMIC-based charging; no SMB IC seen in the overlay) | Battery via UEFI charger protocols later |
-| Modem / DSPs | Not read from the overlay yet; firmware images in the OTA: `modem.img` (173 MB), `dsp.img` (67 MB), `bluetooth.img`, `wpss`, `cdsp`, `adsp` reserved regions | Modem/DSP bring-up is phone-specific (`modem-sm8850` cannot be assumed) |
-| GPU | Adreno 825 (`qcom,gpu-model = "Adreno825"`) | `boards.py status metroid` lists `gpu-gen8` as listable (no `adreno { }` data needed), but `adreno_gen8.c` today targets Adreno 840v2 (chip `0x44050a01`, GMU `0x8020100`, firmware `gen80200_*`) and 830 (`0x44050001`); the 825's chip ID, speed bins and GMU firmware are **unconfirmed** and it must not be assumed to work |
-| Sensors / cameras | Not present in the offline merged tree (subsystem DT packages not in the base); to read from the live FDT / vendor modules | To classify |
+| Modem / DSPs | Firmware images: `modem.img` (173 MB), `dsp.img` (67 MB), `bluetooth.img` (373 KB), plus `wpss`, `cdsp`, `adsp` reserved regions (`mpss_mem` 0x88100000 +0xcd00000, `wpss_mem` 0x97000000 +0x1900000, `cdsp_mem` 0x98900000 +0x1400000, `adspslpi_mem` 0x99e00000 +0x5a80000, `wlan_msa_mem` 0xa6400000 +0xc00000). `kiwi` WLAN firmware | Modem/DSP bring-up is phone-specific (`modem-sm8850` cannot be assumed) |
+| GPU | Adreno 825 (`qcom,gpu-model = "Adreno825"`). **Vendor GPU firmware present**: `gen80000_gmu.bin`, `gen80000_sqe.fw`, `gen80000_aqe.fw`, `gen80000_zap.mbn` (plus `gen80600_gmu.bin`, `gen70900/70e00_zap.mbn` for other chips) in `vendor/firmware` | `boards.py status metroid` lists `gpu-gen8` as listable (no `adreno { }` data needed), but `adreno_gen8.c` today targets Adreno 840v2 (chip `0x44050a01`, GMU `0x8020100`, firmware `gen80200_*`) and 830 (`0x44050001`); the 825's chip ID, GMU message block and speed bins are **unconfirmed** and it must not be assumed to work |
+| Sensors | From vendor `etc/sensors/config/pakala_qrd_*` (QRD = retail): **IMU = TDK InvenSense ICM-4x6xx** (`pakala_qrd_icm4x6xx_0.json`), **magnetometer = MEMSIC MMC56x3x**, **ambient light / proximity = ams TMD3765**; `pakala_qrd_default_sensors.json` lists the set; `vendor/etc/sensors/hals.conf` has QSH + dynamic sensor HAL | ios-hyper has `imu-lsm6dso` / `imu-bmi160` only: ICM-4x6xx is a new chip for the IMU driver (LSM6DSO appears only in `pakala_mtp_*`, i.e. the reference MTP board, not retail QRD) |
 
 ## Boot / partition layout (from the stock images and community trees)
 
@@ -114,22 +117,25 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 | Kernel modules | 341 modules in the vendor ramdisk (`vendor_boot`) | LineageOS `BoardConfig.mk` comment |
 | USB controller | `a600000.dwc3` | stock bootconfig |
 
-## To confirm from the phone (live FDT + firmware)
+## To confirm from the phone (live FDT + firmware partitions)
 
-- [ ] Live FDT (`/sys/firmware/fdt`) vs the offline merged tree (`tools/boards.py compare`)
-- [ ] `/proc/cmdline`: `msm_drm.dsi_display0=` (active panel name)
+- [ ] Live FDT (`/sys/firmware/fdt`) vs the offline merged tree (`tools/boards.py compare`); camera/sensor nodes
+      from the subsystem DT packages are not in the offline base
+- [ ] `/proc/cmdline`: `msm_drm.dsi_display0=` (confirm the active panel node name)
 - [ ] PMIC arbiter version register, PMIC slave ids (PON, RTC, flash LED, haptics)
-- [ ] Touch controller chip ID (AW869x sibling? FocalTech FTS part number) and SPI wiring keys
-- [ ] Wi-Fi/BT firmware files and WLAN module (`kiwi` / WCN7750)
-- [ ] Modem, DSP, IPA, fastrpc, camera sensors/CSI/ISP, audio codec + amps (live FDT / vendor modules)
-- [ ] Sensors (IMU, light, proximity), charger/gauge, flash LED (torch)
-- [ ] GPU chip ID, speed bins, GMU firmware names (`gen8*` vs `a825*`?)
+- [ ] Flash LED / torch part and wiring (not identified from the overlay yet)
+- [ ] Exact touch controller part number (FocalTech FTS family) and remaining SPI wiring keys
+- [ ] WLAN/BT firmware blobs from the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`)
+- [ ] Modem, DSP, IPA, fastrpc, WLAN (WPSS) block addresses from the live tree
+- [ ] GPU chip ID, speed bins, GMU message block; whether `gen80000_*` firmware works with `adreno_gen8.c`
 - [ ] `fastboot getvar product` / `unlocked`
 
 ## Sources
 
 - `NothingOSS/android_kernel_msm-6.6_nothing_sm8735` (GPL-2.0), branch `sm8735/v/mr`
-- Nothing OS 5.0 images `Metroid_C5.0-260924-2115` (Nothing Archive release: `image-boot.7z`,
-  `image-firmware.7z`, full OTA)
+- Nothing OS 5.0 images `Metroid_C5.0-260924-2115`: Nothing Archive release (`image-boot.7z`,
+  `image-firmware.7z`, append-only hash list) and the full OTA zip (sha256 `1db1ae79…f9724b`); the
+  extracted `vendor` EROFS tree (5.0 GB) and `odm` tree (2.1 MB) were inspected for camera, sensor,
+  WLAN firmware and audio calibration files
 - `logix727/android_device_nothing_metroid`, `SavedByLight/android_device_nothing_metroid` (community, reference only)
 - `Project-Silicium/Mu-Silicium`; `melvincarroz/ios-hyper` (reference port for popsicle / SM8850)

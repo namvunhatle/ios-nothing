@@ -8,7 +8,7 @@ is working material and is never committed.
 | What | Where | Kept at |
 | --- | --- | --- |
 | Nothing OS 5.0 images (`Metroid_C5.0-260924-2115`) | Nothing Archive GitHub release: `Metroid_C5.0-260924-2115-image-boot.7z` (31,987,877 B), `…-image-firmware.7z` (118,916,566 B), `…-hash.sha256` | `refs/` (boot images verified against the SHA-256 list) |
-| Nothing OS 5.0 full OTA | `https://android.googleapis.com/packages/ota-api/package/a557ce052fc25faeb74aa2c44235ba3b4901222f.zip` (7,705,325,772 B; archive.org mirror) | `refs/Metroid_C5.0-260924-2115.zip` (download in progress at time of writing; SHA-256 to be recorded — never committed) |
+| Nothing OS 5.0 full OTA | `https://android.googleapis.com/packages/ota-api/package/a557ce052fc25faeb74aa2c44235ba3b4901222f.zip` (7,705,325,772 B, SHA-256 `1db1ae7925fb134ff47e897846bd48b39651f62f2e066130fa2bbd3936f9724b`; archive.org mirror) | zip deleted after extraction (never committed); extracted `vendor_x`/`odm_x` kept at `refs/ota-out/` |
 | NothingOSS kernel source, branch `sm8735/v/mr` | `https://github.com/NothingOSS/android_kernel_msm-6.6_nothing_sm8735` (GPL-2.0) | sparse clone `refs/nothing-kernel` (dts, configs, clk/pinctrl/touchscreen drivers) — never committed |
 | Kernel/port reference | `https://github.com/namvunhatle/ios-hyper` (fork of `melvincarroz/ios-hyper`) | `ios-hyper/` on the Mac, `~/work/ios-hyper` in the build VM — never committed |
 | Nothing Archive firmware index | `https://github.com/spike0en/nothing_archive` → `website/docs/firmware.md` | reference only |
@@ -92,16 +92,25 @@ only `popsicle` and `qemu-virt`: that table is filled from boards that have a `l
 and `metroid` has none yet (framebuffer base etc. are unknown until the UEFI/loader runs on the phone
 or the live device tree is read). The build itself is clean on ARM64.
 
-### Still to install / fetch
+### Toolchain — complete inside the VM
 
-- `qemu-user` and `gcc-aarch64-linux-gnu` — installing (for the aarch64 test runs)
-- Rust 1.99.1 with target `aarch64-apple-ios` — installing via rustup (minimal profile)
-- `ipsw` 3.1.746+
-- the iOS 27.0 (24A437) `iPhone12,1` IPSW — downloading (10,706,997,265 bytes, SHA-256
-  `e6975490354ada847d76141b15b6e397828f737266f47cc04f7da57fe3ee904f`, SHA-1
-  `e1d587a03d38ea8592468fb668551d1097415fa3`) from
-  `https://updates.cdn-apple.com/2026FallFCS/d47bac10-cddf-4f79-a014-411e2fea1fdb/iPhone12,1_27.0_24A437_Restore.ipsw`
-  into `refs/` (never committed)
+| Tool | State |
+| --- | --- |
+| clang / lld / llvm | 21.1.8 (Ubuntu 26.04) |
+| Go | 1.26.8 |
+| dtc | 1.7.2 |
+| theos | `~/theos`, `toolchain/linux/iphone` + `sdks/iPhoneOS16.5.sdk` |
+| `qemu-user`, `gcc-aarch64-linux-gnu` | installed (`qemu-aarch64`, `aarch64-linux-gnu-gcc`) — ready for the aarch64 test runs |
+| Rust | `rustc 1.99.1 (58cf8f9c3 2026-10-13)`; targets `aarch64-apple-ios`, `aarch64-unknown-linux-gnu` |
+| `ipsw` | 3.1.762 (`~/bin/ipsw`, build 92be5e7) |
+| `erofs-utils` (`fsck.erofs`) | installed — used to extract the OTA's EROFS `vendor`/`odm` images |
+| iOS 27.0 (24A437) IPSW | **downloaded and verified**: 10,706,997,265 bytes, SHA-256 `e6975490354ada847d76141b15b6e397828f737266f47cc04f7da57fe3ee904f` (matches ipsw.me), at `refs/iPhone12,1_27.0_24A437_Restore.ipsw` on the Mac (never committed) |
+| Full OTA zip | **downloaded, verified, extracted, then deleted**: 7,705,325,772 bytes, SHA-256 `1db1ae7925fb134ff47e897846bd48b39651f62f2e066130fa2bbd3936f9724b`; `vendor` (4,488,921,088 B) + `odm` (1,134,592 B) extracted with `payload_dumper`, opened with `fsck.erofs` into `refs/ota-out/{vendor_x,odm_x}` (5.0 GB + 2.1 MB) for inspection |
+
+Vendor findings from the EROFS extraction are in [hardware.md](hardware.md): cameras (OV50H wide,
+S5KJN1 front + ultra-wide, S5KJN5 tele, from `lib64/camera/*arbok*`), sensors (ICM-4x6xx IMU,
+MMC56x3x magnetometer, TMD3765 ALS/prox from `pakala_qrd_*`), WCN7750/kiwi WLAN configs, GPU
+firmware `gen80000_*`, ACDB `tuna_qrd/QRD_tuna_acdb_cal.acdb`, model A024, board `sun`.
 
 ### Phone UEFI unpacked offline
 

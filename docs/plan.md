@@ -38,9 +38,9 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
       UFS, EPSS + domain-cores, MPIDR, TLMM) and pass `tools/boards.py check`
 - [x] First hardware profile from the merged tree + kernel source (see `docs/hardware.md`)
 - [ ] Finish the hardware/driver gap matrix (camera sensors, sensors, modem/DSP, charger still to identify)
-- [x] First `make check` run in the ARM64 VM (2 failing host tests + mutate.sh to investigate)
-- [ ] Install Rust iOS target, `ipsw`, qemu-user/gcc-aarch64-linux-gnu, download the iOS 27 IPSW
-- [ ] Pull the remaining `vendor`/`odm` blobs from the full OTA once its download finishes
+- [x] First `make check` run in the ARM64 VM (2 failing host tests + mutate.sh to investigate → issue #15)
+- [x] Install Rust iOS target, `ipsw`, qemu-user/gcc-aarch64-linux-gnu, download + verify the iOS 27 IPSW
+- [x] Pull the `vendor`/`odm` blobs from the full OTA and identify cameras, sensors, GPU firmware, WLAN configs
 - [ ] Scope the Mu-Silicium platform package for SM8735/metroid (`docs/uefi.md`)
 - [x] Repository infrastructure: CI, release workflow, issue templates, milestones, issues
 

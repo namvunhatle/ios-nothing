@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # package-release.sh OUT_DIR: pack the device package reproducibly, with SHA256SUMS.
 # The archive holds only what this repository owns: same commit + same tag -> same bytes.
+# Portable: works with GNU or BSD userlands (Python builds the tar and hashes).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 OUT=${1:-dist}
@@ -30,8 +31,35 @@ else
 	done
 fi
 
-# deterministic archive: sorted names, fixed mtime/owner, gzip without timestamp
-( cd "$OUT" && tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
-	-cf - "$NAME" | gzip -9 -n > "$NAME.tar.gz" )
-( cd "$OUT" && rm -rf "$NAME" && sha256sum "$NAME.tar.gz" > SHA256SUMS )
-cat "$OUT/SHA256SUMS"
+# deterministic archive: sorted names, fixed mtime/owner/mode, gzip without timestamp
+python3 - "$OUT" "$NAME" <<'PY'
+import gzip, hashlib, io, os, sys, tarfile
+out, name = sys.argv[1], sys.argv[2]
+root = os.path.join(out, name)
+files = []
+for d, _, fs in os.walk(root):
+    for f in fs:
+        p = os.path.join(d, f)
+        files.append((os.path.relpath(p, out).replace(os.sep, '/'), p))
+files.sort()
+raw = io.BytesIO()
+with tarfile.open(fileobj=raw, mode='w', format=tarfile.PAX_FORMAT) as tar:
+    for rel, p in files:
+        info = tarfile.TarInfo(rel)
+        data = open(p, 'rb').read()
+        info.size = len(data)
+        info.mtime = 0
+        info.mode = 0o644
+        info.uid = info.gid = 0
+        info.uname = info.gname = ''
+        tar.addfile(info, io.BytesIO(data))
+archive = os.path.join(out, name + '.tar.gz')
+with open(archive, 'wb') as f:
+    # mtime=0: no gzip timestamp; fixed compresslevel
+    with gzip.GzipFile(filename='', mode='wb', fileobj=f, mtime=0, compresslevel=9) as gz:
+        gz.write(raw.getvalue())
+digest = hashlib.sha256(open(archive, 'rb').read()).hexdigest()
+with open(os.path.join(out, 'SHA256SUMS'), 'w') as f:
+    f.write(f'{digest}  {name}.tar.gz\n')
+print(f'{digest}  {name}.tar.gz')
+PY

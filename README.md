@@ -1,0 +1,85 @@
+# ios-nothing
+
+iOS 27 (Darwin 27) on the **Nothing Phone (3)** (`metroid`, Qualcomm SM8735 / Snapdragon 8s Gen 4),
+next to Nothing OS. A port of [ios-hyper](https://github.com/melvincarroz/ios-hyper) to a second
+Qualcomm phone.
+
+> **Status: offline groundwork — nothing boots yet (2026-12-16).**
+> This repository is the HakiOS device package and working notes for the port. No UEFI, kernel or
+> Darwin image runs on the phone yet. It needs an unlocked bootloader; use everything at your own risk.
+
+## The phone
+
+| | |
+| --- | --- |
+| Model | Nothing Phone (3) |
+| Codename | `metroid` (board `arbok`) |
+| SoC | Qualcomm SM8735 (Snapdragon 8s Gen 4), platform `tuna` / `sun` |
+| GPU | Adreno 825 |
+| Display | 2800 × 1260, 144 Hz (per community recovery/LineageOS configuration) |
+| Kernel | GKI 6.6 (`NothingOSS/android_kernel_msm-6.6_nothing_sm8735`) |
+| Stock OS tested against | Nothing OS 5.0 (`Metroid_C5.0-260924-2115`) |
+| Quirks | Glyph Matrix (489-LED rear matrix), A/B + dynamic partitions, boot image header v4 |
+
+More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md).
+
+## Status
+
+| Gate | What | State |
+| --- | --- | --- |
+| G0 | Offline groundwork: firmware, kernel source, package skeleton, Linux ARM64 build env, repo/CI | In progress |
+| G1 | Phone data: bootloader unlock, pull UEFI/firmware/FDT with temp root, DSU check | Not started |
+| G2 | UEFI (Mu-Silicium port for SM8735 / `metroid`) starts with `fastboot boot` | Not started |
+| G3 | HakiOS loader + kernel log on the phone's screen (`phone_first`) | Not started |
+| G4 | First Darwin frame (software drawing, `gpu=0`) | Not started |
+| G5 | Input and display: touch, buttons, brightness, thermal, CPU frequency, battery | Not started |
+| G6 | Radios and peripherals: Wi-Fi/BT, modem, sound, cameras, GPU, haptics, sensors, Glyph Matrix | Not started |
+| G7 | Persistent install: DSU storage, slot B boot menu, updates, rollback | Not started |
+
+"Seen on the phone", "passes host checks" and "compiles" are kept apart on purpose; nothing in the
+table above claims more than has been verified.
+
+## What you will need (once there is something to boot)
+
+- **Nothing Phone (3)** with an **unlocked bootloader** (required for `fastboot boot`; unlocking wipes
+  the phone) and USB debugging; temp root (KernelSU/Magisk) for copying the phone's own firmware files.
+- **A Linux build machine** (x86-64 or ARM64; on an Apple-silicon Mac, Ubuntu inside OrbStack/UTM).
+  Upstream ios-hyper expects about 80 GB free disk, 16 GB RAM and a first build of 1–2 hours.
+- **Apple's iOS 27.0 (24A437) IPSW for the iPhone 11 (`iPhone12,1`)** — taken from Apple on your own
+  machine; never committed here.
+- Upstream ios-hyper also lists theos with the iPhoneOS 16.5 SDK, Rust 1.99.1 with the iOS target,
+  Go 1.26+ and `ipsw` 3.1.746+.
+
+Do not flash anything from this repository yet; nothing here has been booted on a phone.
+
+## How this repository relates to ios-hyper
+
+The kernel, loader, drivers, Darwin user-land builders and boot-image tools come from
+[ios-hyper](https://github.com/melvincarroz/ios-hyper) (itself built on HakiOS). This repository keeps
+only what belongs to the Nothing Phone (3):
+
+| Path | Contents |
+| --- | --- |
+| `board.dts`, `soc.dtsi` | The HakiOS device package: what the phone has and where its SoC's blocks are |
+| `docs/` | [Porting plan](docs/plan.md), [hardware profile](docs/hardware.md), [UEFI notes](docs/uefi.md), [offline groundwork](docs/offline-prep.md) |
+| `scripts/` | Repository checks and reproducible release packaging |
+| `.github/` | CI checks, tag-driven release workflow, issue templates |
+| `images/` | Published boot images — empty until something boots |
+| `BUILDING.md` | How this package is built with the kernel repository |
+
+The port follows ios-hyper's `Documentation/porting.md` and HakiOS's "a phone's own repository" layout:
+`make phone FROM=<this repository> DEVICE=metroid` in a checkout of the kernel repository.
+
+## Contributing
+
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Never commit firmware,
+device-tree dumps, Apple files or device identities; `./scripts/check-repo.sh` and CI enforce it.
+
+## Credits and licence
+
+This port stands on ios-hyper by Melvin Carroz and contributors, HakiOS, Project Silicium's
+Mu-Silicium, NothingOSS kernel sources, Nothing Archive and community LineageOS trees for `metroid`.
+See [NOTICE.md](NOTICE.md). This repository's own work is MIT ([LICENSE](LICENSE)).
+
+Nothing of Apple's, Nothing's or Qualcomm's is in this repository. This is an unofficial, experimental
+project, not affiliated with or endorsed by Nothing, Apple or Qualcomm.

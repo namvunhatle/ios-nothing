@@ -1,0 +1,62 @@
+# Porting plan
+
+Goal: Darwin 27 (iOS 27, iPhone 12,1 user space) on the **Nothing Phone (3)**
+(`metroid`, SM8735), started from RAM with `fastboot boot` first, next to
+Nothing OS. The long-term shape is the same as [ios-hyper](https://github.com/melvincarroz/ios-hyper):
+a boot menu that starts either Nothing OS or iOS, with iOS living in a DSU
+storage area of its own.
+
+This is a port to a different SoC (SM8735 vs SM8850) and a different board, so
+it is done in gates: each gate has something to see on the phone before the
+next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
+
+## Gates
+
+| Gate | What it means | Milestone |
+| --- | --- | --- |
+| G0 — Offline groundwork | Firmware and kernel source studied, package started, Linux build environment works, UEFI port scoped | `v0.1` |
+| G1 — Phone data | Bootloader unlocked, temp root pulls the phone's own files (live FDT, UEFI drivers, firmware, calibration), DSU availability checked | `v0.1` |
+| G2 — UEFI starts | Mu-Silicium port for SM8735/metroid runs from `fastboot boot` and puts something on screen | `v0.1` |
+| G3 — Loader and kernel log | HakiOS loader runs, kernel boots with `phone_first` (one core, no hardware), log returns through the loader, framebuffer shows Darwin's log | `v0.1` |
+| G4 — First Darwin frame | Software-drawn Darwin reaches launchd and SpringBoard (`gpu=0`) | `v0.1` |
+| G5 — Input and display | Touch, buttons, brightness, thermal, CPU frequency, battery | `v0.2` |
+| G6 — Radios and peripherals | Wi-Fi, Bluetooth, modem, sound, cameras, GPU (Adreno 825), haptics, sensors, Glyph Matrix | `v1.0` |
+| G7 — Persistent install | DSU image on the phone's storage, slot B boot menu, update path, rollback | `v1.0` |
+
+## Work breakdown (all tracked as issues)
+
+### Offline (no phone needed)
+
+- [x] Clone ios-hyper as the kernel/port reference
+- [x] Create the `metroid` device package skeleton with `tools/device.py init`
+- [x] Obtain the Nothing OS 5.0 full OTA for offline extraction
+- [x] Set up the Linux ARM64 build machine (OrbStack, Ubuntu 26.04)
+- [ ] Extract `dtbo`, `vendor_boot`, `boot`, `vendor`/`odm` blobs from the OTA
+- [ ] Decompile the phone's device tree and run `boards.py new metroid --soc sm8735 --dts phone.dts`
+- [ ] Fill `soc.dtsi` from the NothingOSS kernel source (`gcc-sun`, `dispcc-sun`,
+      GIC, SPMI, RPMH, TSENS, UFS, CPU frequency, MPIDR)
+- [ ] Hardware profile: identify every part (touch, panel, PMIC, Wi-Fi/BT,
+      modem, audio, cameras, haptics, sensors, Glyph) and classify each driver
+      as reuse / wrap / new
+- [ ] Build the ios-hyper host checks (`make check`) inside the ARM64 VM
+- [ ] Scope the Mu-Silicium platform package for SM8735/metroid
+- [ ] Repository infrastructure: CI, release workflow, issue templates, milestones
+
+### Needs the phone
+
+- [ ] Confirm bootloader unlock state (required for `fastboot boot`)
+- [ ] Pull the phone's files with temp root: live FDT, `uefi_a`, `xbl`/`abl`,
+      modem firmware, audio calibration (ACDB), sensor configs
+- [ ] Check whether Nothing OS 5.0 ships `gsi_tool` (DSU support)
+- [ ] Try the UEFI image with `fastboot boot`
+- [ ] Each hardware bring-up gate after G2
+
+## Risks and unknowns
+
+| Risk | Why it matters | What reduces it |
+| --- | --- | --- |
+| No UEFI port exists for SM8735 / `sun` / `tuna` | Nothing starts without a UEFI; Mu-Silicium has Nothing packages only for `pong` (SM8475) and `spacewar` (SM7325) | Build from the existing packages, the phone's own UEFI drivers and kernel/ABL information; debug with `UEFI_DIAG` style probes on the phone |
+| Bootloader may be locked | Without unlock there is no `fastboot boot` and no way to test any image | Confirm early; LineageOS builds for `metroid` suggest unlocking is possible |
+| Hardware is largely different from popsicle | Popsicle drivers that are phone-specific (modem, camera, Wi-Fi "peach", audio DSP, GPU 840, rear display) cannot be assumed to run on metroid | Identify parts from the OTA and kernel source first; reuse only "data" drivers and matching "part" drivers |
+| Apple Silicon Linux build is untested upstream | ios-hyper was built on x86-64 Ubuntu / WSL2 | Run `make check` and the generic builds in the ARM64 VM early; fix small issues as they appear |
+| Disk space on the build Mac | ios-hyper needs ~80 GB free; the Mac has ~108 GB total free | Delete the OTA zip after extraction; keep caches small; consider an external drive |

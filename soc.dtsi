@@ -1,0 +1,8 @@
+/dts-v1/;
+
+// sm8735. Started by tools/boards.py new.
+// What every board with this SoC shares: where its blocks are (Documentation/porting.md).
+/ {
+	name = "sm8735";
+	description = "sm8735";
+};

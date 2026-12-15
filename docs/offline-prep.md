@@ -84,12 +84,22 @@ docs-check, host tests). 184 test sections ran. Result: **exit 2**, caused by th
 Also: the aarch64 half of the driver tests was **skipped** (`no aarch64-linux-gnu-gcc or qemu-aarch64`);
 `gcc-aarch64-linux-gnu` and `qemu-user` still need installing.
 
-### Still to install
+### Still to install / fetch
 
-- `qemu-user` and `gcc-aarch64-linux-gnu` (for the aarch64 test runs)
-- Rust 1.99.1 with target `aarch64-apple-ios`
+- `qemu-user` and `gcc-aarch64-linux-gnu` — installing (for the aarch64 test runs)
+- Rust 1.99.1 with target `aarch64-apple-ios` — installing via rustup (minimal profile)
 - `ipsw` 3.1.746+
-- the iOS 27.0 (24A437) `iPhone12,1` IPSW (about 10 GB, not committed)
+- the iOS 27.0 (24A437) `iPhone12,1` IPSW — downloading (10,706,997,265 bytes, SHA-256
+  `e6975490354ada847d76141b15b6e397828f737266f47cc04f7da57fe3ee904f`, SHA-1
+  `e1d587a03d38ea8592468fb668551d1097415fa3`) from
+  `https://updates.cdn-apple.com/2026FallFCS/d47bac10-cddf-4f79-a014-411e2fea1fdb/iPhone12,1_27.0_24A437_Restore.ipsw`
+  into `refs/` (never committed)
+
+### Phone UEFI unpacked offline
+
+`python3 tools/ios-hyper/phone/uefi-extract.py refs/fw-out/uefi.img refs/uefi-extracted` works on the
+stock `uefi.img`: 175 files (12 MB) → `refs/uefi-extracted/{QcomPkg,ArmPkg,EmbeddedPkg,FatPkg,MdeModulePkg,RawFiles}`
+(never committed). Details in [uefi.md](uefi.md).
 
 ## Reproducibility notes
 

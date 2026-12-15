@@ -6,12 +6,27 @@ every driver are in the kernel's repository; nothing of them is copied here. Eve
 repository like this one, who writes it and whether it is committed: the kernel's Documentation/porting.md, "Or keep
 it in a repository of your own".
 
-In a checkout of the kernel's repository:
+> **Status: nothing boots yet.** The package passes `tools/boards.py check`, but there is no UEFI port for the
+> Nothing Phone (3) (SM8735) yet and no boot image has been produced or tried. `make phone` below will build the
+> kernel and loader for `metroid`; it will not produce something the phone can start until the UEFI gate in
+> `docs/plan.md` is passed. See `docs/plan.md` and `docs/uefi.md` first.
+
+In a checkout of the kernel's repository (upstream `https://github.com/melvincarroz/ios-hyper`, or the fork
+`https://github.com/namvunhatle/ios-hyper`):
 
 ```sh
-make phone FROM=URL-OF-THIS-REPOSITORY DEVICE=metroid   # this package brought in, the kernel and the loader built, one image
+make phone FROM=https://github.com/namvunhatle/ios-nothing DEVICE=metroid   # this package brought in, the kernel and the loader built, one image
 make image DEVICE=metroid DEFCONFIG=phone_look       # again, for another kind of run
 make publish DEVICE=metroid REPO=PATH-OF-A-CHECKOUT-OF-THIS-REPOSITORY   # the image into images/ here
+```
+
+Package-only checks (no build, no Darwin toolchain):
+
+```sh
+tools/boards.py check
+tools/boards.py status metroid
+# repository hygiene from a checkout of this repository, with the kernel beside it:
+HAKIOS_DIR=../ios-hyper ./scripts/check-repo.sh
 ```
 
 `FROM=` also takes the directory of a checkout of this repository, for work that is not pushed yet. The image is

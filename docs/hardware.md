@@ -99,7 +99,7 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 | PMICs | PMK8550 (slave 0: PON at `0x1300`, RTC at `0x6100`), PMXR2230 (slave 1: GPIO6 = volume up, UFS/TS supplies), PM8550VS (C/D/E/F/G/J), PM8550VE (D/F/G/I), PMR735D, PM8010 (M/N), PMD802X, PMIH010x (slave 7: hv-haptics, eusb2 repeater) | `buttons-pmic` and `rtc` are data; `torch-pm8350c` needs the right flash part (not confirmed yet) |
 | Charger / gauge | `qcom,battery-charger`, `qcom,charger-ulog-glink` (PMIC-based charging; no SMB IC seen in the overlay) | Battery via UEFI charger protocols later |
 | Modem / DSPs | Not read from the overlay yet; firmware images in the OTA: `modem.img` (173 MB), `dsp.img` (67 MB), `bluetooth.img`, `wpss`, `cdsp`, `adsp` reserved regions | Modem/DSP bring-up is phone-specific (`modem-sm8850` cannot be assumed) |
-| GPU | Adreno 825 (`qcom,gpu-model = "Adreno825"`) | `adreno_gen8.c` today targets Adreno 840v2 (chip `0x44050a01`) and 830 (`0x44050001`); 825 needs its chip ID, speed bins and GMU firmware confirmed |
+| GPU | Adreno 825 (`qcom,gpu-model = "Adreno825"`) | `boards.py status metroid` lists `gpu-gen8` as listable (no `adreno { }` data needed), but `adreno_gen8.c` today targets Adreno 840v2 (chip `0x44050a01`, GMU `0x8020100`, firmware `gen80200_*`) and 830 (`0x44050001`); the 825's chip ID, speed bins and GMU firmware are **unconfirmed** and it must not be assumed to work |
 | Sensors / cameras | Not present in the offline merged tree (subsystem DT packages not in the base); to read from the live FDT / vendor modules | To classify |
 
 ## Boot / partition layout (from the stock images and community trees)

@@ -37,9 +37,14 @@ done
 if [ -n "${HAKIOS_DIR:-}" ]; then
 	[ -x "$HAKIOS_DIR/tools/device.py" ] || [ -f "$HAKIOS_DIR/tools/device.py" ] || { echo "check-repo: HAKIOS_DIR=$HAKIOS_DIR has no tools/device.py" >&2; exit 2; }
 	here=$(pwd)
-	python3 "$HAKIOS_DIR/tools/device.py" add --from "$here" > /dev/null
+	if [ -d "$HAKIOS_DIR/arch/arm64/boot/dts/metroid" ]; then
+		# already present (brought in earlier, or a work copy): hold the checkout to this repository's files
+		cp board.dts soc.dtsi "$HAKIOS_DIR/arch/arm64/boot/dts/metroid/"
+	else
+		python3 "$HAKIOS_DIR/tools/device.py" add --from "$here" > /dev/null
+	fi
 	python3 "$HAKIOS_DIR/tools/boards.py" check
-	python3 "$HAKIOS_DIR/tools/boards.py" status metroid
+	python3 "$HAKIOS_DIR/tools/boards.py" status metroid | head -20
 fi
 
 if [ "$fail" -ne 0 ]; then exit 1; fi

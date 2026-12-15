@@ -14,11 +14,16 @@ mkdir -p "$OUT/$NAME"
 if git rev-parse --git-dir > /dev/null 2>&1 && [ -n "$(git ls-files)" ]; then
 	git ls-files -z | while IFS= read -r -d '' f; do
 		case "$f" in images/*) continue ;; esac
-		install -D -m 0644 "$f" "$OUT/$NAME/$f"
+		mkdir -p "$OUT/$NAME/$(dirname "$f")"
+		cp "$f" "$OUT/$NAME/$f"
+		chmod 0644 "$OUT/$NAME/$f"
 	done
 else
 	for f in LICENSE NOTICE.md CONTRIBUTING.md README.md BUILDING.md board.dts soc.dtsi .gitignore; do
-		[ -f "$f" ] && install -D -m 0644 "$f" "$OUT/$NAME/$f"
+		[ -f "$f" ] || continue
+		mkdir -p "$OUT/$NAME/$(dirname "$f")"
+		cp "$f" "$OUT/$NAME/$f"
+		chmod 0644 "$OUT/$NAME/$f"
 	done
 	for d in docs scripts .github; do
 		[ -d "$d" ] && cp -R "$d" "$OUT/$NAME/$d"

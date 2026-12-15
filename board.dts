@@ -1,7 +1,9 @@
 /dts-v1/;
 
-// Nothing Phone (3). Started by tools/boards.py new.
-// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+// Nothing Phone (3) (metroid, board arbok). Started by tools/boards.py new from the merged device tree
+// (vendor_boot Tuna SoC base + dtbo overlay 145 "Tuna QRD", i.e. the retail Nothing layout).
+// Every value here is to be checked against the phone's live device tree before it is relied on
+// (Documentation/porting.md). Sources and caveats: docs/hardware.md.
 / {
 	name = "metroid";                       // what the loader puts in /chosen/darwin-board
 	description = "Nothing Phone (3)";
@@ -11,7 +13,55 @@
 	// (Documentation/porting.md goes through them in the order to try).
 	features = <>;
 
+	// The panel: qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd ("rm692j0 amoled fhd+ 120hz cmd mode dsi boe panel with
+	// DSC"). In Nothing's QRD overlay it carries the 1260x2800 timing (timing@2) and the brightness entries below;
+	// confirm the active panel name from the phone's /proc/cmdline (msm_drm.dsi_display0=).
 	backlight {
-		type = "soft";
+		type = "dcs";
+		panel-mode = "command";
+		min = <10>;
+		max = <4095>;
+		bytes = <2>;
+		byte-order = "msb-first";
+	};
+
+	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
+	// peripheral's registers. (PMK8550 power-on block at 0x1300, slave 0; volume-up on PMXR2230 GPIO6, slave 1.)
+	buttons {
+		pon = <0x013>;
+		pon-name = "the PMK8550's power-on block";
+		volume-up = <0x18d>;
+		volume-up-name = "GPIO6 of the PMXR2230";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers (PMK8550 RTC at 0x6100, slave 0).
+	rtc {
+		peripheral = <0x061>;
+		name = "the PMK8550's RTC";
+	};
+
+	// Wi-Fi / Bluetooth: WCN7750 ("kiwi WLAN" + kiwi Bluetooth) per the Tuna QRD overlay. The tree associates a few
+	// values explicitly (enable-ppid 1675, sw-ctrl 80); the rest of the wiring and the driver for this part are
+	// documented in docs/hardware.md. Inspect with bt=-1 first.
+	// bluetooth {
+		// enable-ppid = <1675>;
+		// sw-ctrl = <80>;
+	// };
+
+	// Touch: FocalTech (focaltech,fts_ts) on the SPI serial engine qupv3_se4_spi at 0xa90000, IRQ GPIO 176,
+	// reset GPIO 189, panel 1260x2800, up to 10 fingers. Supplies: vdd = L22B, iovcc = L1D (RPMh regulators).
+	// Left commented out until the feature ("touch-ft3658u" or the right FocalTech driver) is chosen and the
+	// remaining keys are filled from the template: clocks, vote-register, votes, bus-pins, io-supply.
+	// touch {
+		// serial-engine = <0x00a90000>;
+		// interrupt = <176>;
+		// reset = <189>;
+		// coordinates = <1260 2800>;
+	// };
+
+	// The microphones' codec, for the feature "mic-wcd938x": WCD939x reset pin from the tree (GPIO 150).
+	mic {
+		codec-reset = <150>;
 	};
 };

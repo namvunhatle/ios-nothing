@@ -29,18 +29,20 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 
 - [x] Clone ios-hyper as the kernel/port reference
 - [x] Create the `metroid` device package skeleton with `tools/device.py init`
-- [x] Obtain the Nothing OS 5.0 full OTA for offline extraction
-- [x] Set up the Linux ARM64 build machine (OrbStack, Ubuntu 26.04)
-- [ ] Extract `dtbo`, `vendor_boot`, `boot`, `vendor`/`odm` blobs from the OTA
-- [ ] Decompile the phone's device tree and run `boards.py new metroid --soc sm8735 --dts phone.dts`
-- [ ] Fill `soc.dtsi` from the NothingOSS kernel source (`gcc-sun`, `dispcc-sun`,
-      GIC, SPMI, RPMH, TSENS, UFS, CPU frequency, MPIDR)
-- [ ] Hardware profile: identify every part (touch, panel, PMIC, Wi-Fi/BT,
-      modem, audio, cameras, haptics, sensors, Glyph) and classify each driver
-      as reuse / wrap / new
-- [ ] Build the ios-hyper host checks (`make check`) inside the ARM64 VM
-- [ ] Scope the Mu-Silicium platform package for SM8735/metroid
-- [ ] Repository infrastructure: CI, release workflow, issue templates, milestones
+- [x] Obtain the Nothing OS 5.0 boot/firmware images and the kernel source (full OTA still downloading)
+- [x] Set up the Linux ARM64 build machine (OrbStack, Ubuntu 26.04) with base toolchain and theos
+- [x] Extract `dtbo`, `vendor_boot`, `boot`, `init_boot`, `vbmeta*` and the 26 firmware partitions
+- [x] Decompile the merged phone device tree (Tuna base + Tuna QRD overlay 145) and run
+      `boards.py new metroid --soc sm8735 --dts phone.dts`
+- [x] Fill `soc.dtsi` (clock offsets from `gcc-tuna.c`/`dispcc-tuna.c`, GIC, SPMI, RPMH, TSENS,
+      UFS, EPSS + domain-cores, MPIDR, TLMM) and pass `tools/boards.py check`
+- [x] First hardware profile from the merged tree + kernel source (see `docs/hardware.md`)
+- [ ] Finish the hardware/driver gap matrix (camera sensors, sensors, modem/DSP, charger still to identify)
+- [x] First `make check` run in the ARM64 VM (2 failing host tests + mutate.sh to investigate)
+- [ ] Install Rust iOS target, `ipsw`, qemu-user/gcc-aarch64-linux-gnu, download the iOS 27 IPSW
+- [ ] Pull the remaining `vendor`/`odm` blobs from the full OTA once its download finishes
+- [ ] Scope the Mu-Silicium platform package for SM8735/metroid (`docs/uefi.md`)
+- [x] Repository infrastructure: CI, release workflow, issue templates, milestones, issues
 
 ### Needs the phone
 

@@ -1,86 +1,135 @@
 # Hardware profile — Nothing Phone (3) (`metroid`)
 
 Everything here is either **verified from a named source** or explicitly marked **to confirm on the
-phone**. Values that come from the phone's own live device tree or firmware are filled in as they are
-extracted.
+phone**. Values that come from the phone's own live device tree or firmware replace this text as they
+are extracted.
 
 ## Identity
 
 | Field | Value | Source |
 | --- | --- | --- |
 | Model | Nothing Phone (3) | — |
-| Device codename | `metroid` | Nothing Archive, LineageOS device trees, community repos |
-| Board name | `arbok` | LineageOS `build_tuna_dtb.sh` comments ("arbok is Nothing's board name"); kernel source `tuna-arbok-common-overlay.dtsi` |
-| SoC | SM8735 (Snapdragon 8s Gen 4) | `NothingOSS/android_kernel_msm-6.6_nothing_sm8735` repo description |
-| Platform / DTS family | `tuna` (SM8735 family), clock headers use `sun` names | kernel source `tuna.dtsi`, `tuna-*.dtsi`, `gcc-tuna.c` |
-| GPU | Adreno 825 | LineageOS `BoardConfig.mk` (`TARGET_BOARD_PLATFORM_GPU := Adreno-825`) |
-| Display | 2800 × 1260, 144 Hz, 460 dpi (recovery config); brightness node `panel0-backlight` | community recovery `BoardConfig.mk` (`SavedByLight/android_device_nothing_metroid`) |
-| Target OS | Nothing OS 5.0 (`Metroid_C5.0-260924-2115`) on the development phone | owner's phone; Nothing Archive changelog |
+| Device codename | `metroid` | Nothing Archive, LineageOS device trees |
+| Board name | `arbok` | kernel source `tuna-arbok-common-overlay.dtsi`, LineageOS `build_tuna_dtb.sh` |
+| SoC | SM8735 (Snapdragon 8s Gen 4) | `NothingOSS/android_kernel_msm-6.6_nothing_sm8735` description |
+| Platform / DTS family | `tuna` (clock headers use `sun` names) | kernel source `tuna.dtsi`, `gcc-tuna.c` |
+| GPU | **Adreno 825** (`qcom,gpu-model = "Adreno825"`) | merged `phone.dts` (from `vendor_boot` + `dtbo`) |
+| Display | 2800 × 1260, 460 dpi (recovery config); panel node below | merged `phone.dts`; community recovery `BoardConfig.mk` |
+| Stock OS analysed | **Nothing OS 5.0**, build `Metroid_C5.0-260924-2115`, fingerprint `Nothing/Metroid/Metroid:17/CQ2A.260522.002-CP2A.260605.016/2609242115:user/release-keys` | Nothing Archive release notes |
+| Target OS on the phone | Nothing OS 5.0 (owner's phone, temp root) | owner |
 | Kernel | GKI 6.6 (`NothingOSS/..._sm8735`, branch `sm8735/v/mr`) | kernel repo |
 
-## SoC blocks (from the NothingOSS kernel source)
+## Images analysed (all matched the published SHA-256 list)
 
-Read from `arch/arm64/boot/dts/vendor/qcom/tuna.dtsi`, `tuna-thermal.dtsi`,
-`tuna-reserved-memory.dtsi`, `msm-arm-smmu-tuna.dtsi`, and `drivers/clk/qcom/{gcc,dispcc}-tuna.c`.
-These are **candidate** values for `soc.dtsi`; they are held against the phone's live device tree by
-`tools/boards.py compare metroid --dts phone.dts` before being relied on.
+| Image | Size | SHA-256 | What it is |
+| --- | --- | --- | --- |
+| `boot.img` | 100,663,296 | `65f8995d…7c7b69` | stock boot (header v4) |
+| `dtbo.img` | 50,331,648 | `838ca4f4…f95d83d` | 149 DTBO overlays (36,691,683 bytes of table) |
+| `vendor_boot.img` | 100,663,296 | `46f2ad4a…3c2cb799` | vendor_boot v4: 9,065,539-byte ramdisk, 8,293,868-byte DTB section, bootconfig |
+| `init_boot.img` | 8,388,608 | `6554b818…ade734e94` | init_boot |
+| `vbmeta*.img` | 8,192 / 4,096 / 4,096 | see hash list | verification blocks |
+| `uefi.img` | 2,797,568 | `77de75d4…be04` | Qualcomm UEFI (ELF64 ARM, "UEFI DXE") from the phone's firmware set |
 
-| Item | Value | Where in the source |
+### How the merged `phone.dts` was made (offline, without the phone)
+
+1. `vendor_boot.img` → DTBs at its DTB section are **19 concatenated FDTs** (Kera, Sun, SunP, Tuna,
+   Tuna 7, TunaP). The Tuna base is #16: **`Qualcomm Technologies, Inc. Tuna SoC`** (496,557 bytes).
+2. `dtbo.img` → 149 overlays. Overlay **145** is `Qualcomm Technologies, Inc. Tuna QRD`
+   (`qcom,board-id = <0x0b 0x00>`) and is the only one with Nothing's retail parts:
+   `focaltech,fts_ts` touch and `Nothing,matrix_leds_spi`. The other Tuna overlays are the generic
+   MTP/CDP/RCM/ATP reference boards.
+3. `fdtoverlay -i tuna.dtb -o metroid-merged.dtb dtbo/145.dtb`, then `dtc -I dtb -O dts` →
+   36,075-line `phone.dts`. **Not committed** (`.gitignore`); the live FDT from the phone
+   (`/sys/firmware/fdt`) will be pulled later and compared with `tools/boards.py compare`.
+
+Caveat: the LineageOS `build_tuna_dtb.sh` notes that the shipped DTB also folds in 15 subsystem
+device-tree packages (camera, audio, display, GPU, DSP, IPA, NFC, fingerprint...) that are not in
+the plain Tuna base. Camera sensor and some audio nodes may therefore be missing from the merged
+offline tree; the live FDT is the final word.
+
+## SoC blocks (from the merged `phone.dts` + NothingOSS kernel source)
+
+Held against the phone's device tree by `tools/boards.py compare metroid --dts phone.dts`: 35 values
+as in the tree, 1 intentional difference (`pins { tlmm }`, see below), 12 not in any tree (clock
+offsets, I/O window, measurements).
+
+| Item | Value | Where it comes from |
 | --- | --- | --- |
-| Interrupt controller (GICv3) | dist `0x17100000`, redist `0x17180000`, size `0x200000`, stride `0x40000` | `interrupt-controller@17100000` |
-| CPU cores | 8, MPIDR `0x000 0x100 0x200 0x300 0x400 0x500 0x600 0x700` | `CPU0..CPU7` nodes, `reg` linear |
-| Core shift | 8 | MPIDR numbering |
-| Small cores | mask `0x7f` (7 cores at 1024 dmips, CPU7 at 1157) | `capacity-dmips-mhz` |
-| CPU frequency block | EPSS, 4 domains at `0x17d91000`, `0x17d92000`, `0x17d93000`, `0x17d94000` | `qcom,cpufreq-hw` (`qcom,cpufreq-epss`) |
-| GCC | `0x00100000` | `clock-controller@100000` (`qcom,tuna-gcc`) |
-| `gcc-disp-ahb-cbcr` | `0x27004` | `gcc-tuna.c` (`gcc_disp_ahb_clk` kept always-on) |
-| DISPCC | `0x0af00000` (size `0x20000`) | `clock-controller@af00000` (`qcom,tuna-dispcc`) |
-| `dispcc-mdss-gdscr` | `0x9000` | `dispcc-tuna.c` `disp_cc_mdss_core_gdsc` |
-| `dispcc-mdss-ahb-cbcr` | `0x80b0` | `dispcc-tuna.c` `disp_cc_mdss_ahb_clk` |
-| Camera clock controller | `0x0ade0000` | `qcom,tuna-camcc` |
-| GPU clock controller | `0x03d90000` | `qcom,tuna-gpucc` |
-| Video / EVA clock controllers | `0x0aaf0000` / `0x0abf0000` | `qcom,tuna-videocc` / `qcom,tuna-evacc` |
-| TCSR clock controller | `0x01fbf000` | `qcom,tuna-tcsrcc` |
-| Pins (TLMM) | `0x0f100000` (node `0x0f000000` + `0x100000`; popsicle convention) | `pinctrl@f000000` / `qcom,tuna-tlmm` |
-| PMIC arbiter (bus 0) | core `0x0c400000`, cnfg `0x0c42d000`, chnls `0x0c500000`, obsrvr `0x0c440000`, intr `0x0c4c0000` | `qcom,spmi@c42d000` |
-| PMIC arbiter (bus 1) | cnfg `0x0c432000`, intr `0x0c4d0000` | `qcom,spmi@c432000` |
+| GICv3 | dist `0x17100000`, redist `0x17180000`, size `0x200000`, stride `0x40000` | `interrupt-controller@17100000` |
+| CPU cores | 8, MPIDR `0x000`…`0x700` (linear), core-shift 8 | `cpu@0`…`cpu@700` |
+| Small cores | mask `0x7f`: 7 × 1024 dmips, cpu7 = 1157 | `capacity-dmips-mhz` |
+| EPSS | 4 domains: `0x17d91000`, `0x17d92000`, `0x17d93000`, `0x17d94000` | `qcom,cpufreq-hw` (`qcom,cpufreq-epss`) |
+| CPU → freq-domain | cpu0-1 → 0; cpu2-4 → 3; cpu5-6 → 1; cpu7 → 2; groups = `2 3 2 1` cores in CPU order | `qcom,freq-domain` of each `cpu@` |
+| GCC | `0x00100000`; `gcc_disp_ahb_clk` always-on at `0x27004` | `qcom,tuna-gcc`; `gcc-tuna.c` probe |
+| DISPCC | `0x0af00000`; `disp_cc_mdss_core_gdsc` GDSCR `0x9000`; `disp_cc_mdss_ahb_clk` `0x80b0` | `qcom,tuna-dispcc`; `dispcc-tuna.c` |
+| Display (MDSS/SDE) | `0x0ae00000` (mdp_phys), DSI0 `0x0ae94000`, intf1 `0x0ae36000` | `qcom,sde-kms`, DSI nodes |
+| Pins (TLMM) | `0x0f100000` (node `0x0f000000` + `0x100000`; GPIO n at +`0x1000`·n) | `pinctrl@f000000` (`qcom,tuna-tlmm`, reg size 16 MiB) |
+| PMIC arbiter | bus 0: core `0x0c400000`, cnfg `0x0c42d000`, chnls `0x0c500000`, obsrvr `0x0c440000`; bus 1 cnfg `0x0c432000` (disabled in tree) | `qcom,spmi@c42d000` / `@c432000` |
 | Apps SMMU | `0x15000000` | `apps-smmu@15000000` |
-| UFS host | `0x01d84000` (ufs_mem), ice `0x01d88000`, mcq_sqd `0x01da5000`, mcq_vs `0x01da4000` | `qcom,ufshc` |
-| TSENS controllers (TM regs) | `0x0c228000`, `0x0c229000`, `0x0c22a000`, `0x0c22b000` (4 controllers; SROT `0x0c222000`..`0x0c225000`) | `tuna-thermal.dtsi` |
+| UFS host | `0x01d84000` (ice `0x01d88000`, mcq_sqd `0x01da5000`, mcq_vs `0x01da4000`) | `qcom,ufshc` |
+| TSENS | 4 controllers at TM `0x0c228000`, `0x0c229000`, `0x0c22a000`, `0x0c22b000` | `tuna-thermal.dtsi` |
 | RPMh apps RSC | `0x17a00000`, `tcs-offset 0xd00` | `apps_rsc: rsc@17a00000`, `drv@2` |
-| RPMh command DB | `0x81c60000`, size `0x20000` | `aop_cmd_db_region@81c60000` |
-| PSCI | `smc` (to confirm from the live `psci` node) | kernel source `psci` node |
-| PMICs in the reference platform overlay | PMK8550, PMXR2230, PM8550VS, PMR735D, PM8550VE, PM8010, PMD802X (+ PM7550BA on `tuna-mtp-kiwi*`) | `tuna-pmic-overlay.dtsi`, `tuna-pm7550ba.dtsi` |
+| RPMh cmd-db | `0x81c60000`, size `0x20000` | `aop_cmd_db_region@81c60000` |
+| SMEM | `0x81d00000`, size `0x200000` (not yet in `ipc { }`) | `smem_region@81d00000` |
+| Camera / GPU / Video / EVA / TCSR clocks | `0x0ade0000` / `0x03d90000` / `0x0aaf0000` / `0x0abf0000` / `0x01fbf000` | `tuna.dtsi` |
+| Splash / reserved | `splash_region` `0xfc800000` size `0x02b00000`; `gunyah_hyp` at `0x80000000`; first free RAM starts above the reserved blocks listed in `reserved-memory` | merged `phone.dts` |
 
-## Boot and partition layout (from community device trees)
+Generator quirks found in `tools/boards.py new` (worth reporting upstream):
+
+- `pins { tlmm }` was filled with `0x07760000` (the audio `lpi_pinctrl@07760000`, which matches the
+  tool's `qcom,.*-pinctrl` pattern) instead of the TLMM. Corrected by hand to `0x0f100000`; the
+  `compare` command still reports the tree as `0x07760000` for the same reason.
+- The first panel in the tree (`rm692j0`) was picked; this is in fact metroid's panel in the Nothing
+  overlay (see below), but the active panel should be confirmed from the phone's cmdline
+  (`msm_drm.dsi_display0=`).
+- The tool called the arbiter "version 7" from the two-bus node layout; the real version is read from
+  the arbiter's version register by the drivers and has not been seen on a phone yet.
+
+## Parts (from the Tuna QRD overlay, i.e. the retail Nothing layout)
+
+| Part | What the tree says | Reuse in ios-hyper? |
+| --- | --- | --- |
+| Panel | `qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — "rm692j0 amoled fhd+ 120hz cmd mode dsi boe panel with DSC", **command mode**, DSI0; Nothing's overlay supplies the **1260×2800** timing (`timing@2`) and brightness: `bl_ctrl_dcs`, min `10`, max `4095` (`0xfff`), `bl-inverted-dbv`, 2 bytes, MSB first; reset GPIO 14; physical 70×154 mm | `backlight.c` type `dcs` + board values; `display-scan` data in `soc.dtsi` |
+| Touch | **FocalTech** `focaltech,fts_ts` on SPI `qupv3_se4_spi` (`0xa90000`), IRQ GPIO 176, reset GPIO 189, max 10 fingers, panel 1260×2800, supplies `vdd` = L22B, `iovcc` = L1D | Candidates: `touch-ft3658u` (FocalTech on SPI) or `touch-ft5x06` (I2C, not this wiring); wiring still to be completed in `touch { }` |
+| Haptics | Awinic `awinic,haptic_hv@5a` on I2C `i2c@89c000` (`qupv3_se15_i2c`), reset GPIO 128, IRQ GPIO 175, AW869x configuration block; plus `qcom,hv-haptics@f000` in PMIH010x | `haptic-aw86927` (Awinic AW86927) is the closest existing part driver — chip ID to confirm |
+| Glyph Matrix | `Nothing,matrix_leds_spi` on SPI `qupv3_se10_spi` (`0x888000`), LDO enable on GPIO 79, pinctrl states `matrix_leds_power_on/off` | New driver (no rear display; this replaces popsicle's `rear-display`) |
+| Wi-Fi / Bluetooth | **WCN7750** ("kiwi WLAN"): `qcom,wcn7750`, `qcom,wcn7750-bt`, `qcom,btfmswr_slave`; BT wake keys `enable-ppid` 1675, `sw-ctrl` 80; Wi-Fi pins `<35 4 80>` | Existing parts are WCN6750 and Peach (WCN7880-class) — WCN7750 needs its own bring-up |
+| Audio | WCD939x codec (+ WCD9378 nodes), WSA884x speaker amps on SoundWire, `tfa,tfa98xx`, LPASS WSA macro, PMIH010x SWR haptics; sound card `tuna-qrd-snd-card`; mic codec reset GPIO 150 | Not AW88261 / WCD938x: audio needs new work |
+| Fingerprint | `goodix,fingerprint` | Not needed for Darwin |
+| PMICs | PMK8550 (slave 0: PON at `0x1300`, RTC at `0x6100`), PMXR2230 (slave 1: GPIO6 = volume up, UFS/TS supplies), PM8550VS (C/D/E/F/G/J), PM8550VE (D/F/G/I), PMR735D, PM8010 (M/N), PMD802X, PMIH010x (slave 7: hv-haptics, eusb2 repeater) | `buttons-pmic` and `rtc` are data; `torch-pm8350c` needs the right flash part (not confirmed yet) |
+| Charger / gauge | `qcom,battery-charger`, `qcom,charger-ulog-glink` (PMIC-based charging; no SMB IC seen in the overlay) | Battery via UEFI charger protocols later |
+| Modem / DSPs | Not read from the overlay yet; firmware images in the OTA: `modem.img` (173 MB), `dsp.img` (67 MB), `bluetooth.img`, `wpss`, `cdsp`, `adsp` reserved regions | Modem/DSP bring-up is phone-specific (`modem-sm8850` cannot be assumed) |
+| GPU | Adreno 825 (`qcom,gpu-model = "Adreno825"`) | `adreno_gen8.c` today targets Adreno 840v2 (chip `0x44050a01`) and 830 (`0x44050001`); 825 needs its chip ID, speed bins and GMU firmware confirmed |
+| Sensors / cameras | Not present in the offline merged tree (subsystem DT packages not in the base); to read from the live FDT / vendor modules | To classify |
+
+## Boot / partition layout (from the stock images and community trees)
 
 | Item | Value | Source |
 | --- | --- | --- |
-| A/B slots + dynamic partitions | `AB_OTA_UPDATER := true`, super partition, group `qualcomm_dynamic_partitions` | recovery `BoardConfig.mk` |
-| Boot image header | version 4 (`BOARD_BOOT_HEADER_VERSION := 4`) | LineageOS `BoardConfig.mk` |
-| Kernel base / page size / dtb offset | `0x00000000` / 4096 / `0x01f00000` (LineageOS tree) vs `0x3fff8000` (older recovery tree) — confirm from stock boot image | LineageOS 23 device tree vs recovery tree |
-| USB controller | `a600000.dwc3` (`androidboot.usbcontroller`) | `BOARD_BOOTCONFIG` |
-| Kernel cmdline (stock-like) | `video=vfb:640x400,bpp=32,memsize=3072000 qcom_geni_serial.con_enabled=0 console=ttynull bootopt=64S3,32N2,64N2 erofs.reserved_pages=64 ...` | LineageOS `BoardConfig.mk` |
-| Reference MTP touch node | STMicroelectronics FTS (`st,fts`) at I²C `0x49` on `qupv3_se4_i2c`, IRQ GPIO 176, reset GPIO 189 | kernel `tuna-mtp.dtsi` (reference design — **not yet confirmed for retail metroid**) |
-| Glyph Matrix | 489-LED rear matrix (Nothing-specific, not in upstream kernel source) | public specs / Nothing OS |
+| A/B slots + dynamic partitions | `AB_OTA_UPDATER := true`, super partition, group `qualcomm_dynamic_partitions` | LineageOS `BoardConfig.mk` |
+| Boot header | version 4 (`BOOT_HEADER_VERSION=4`); vendor_boot v4 (`page_size 4096`, header 2128) | stock images; LineageOS tree |
+| vendor_boot cmdline | `video=vfb:640x400,bpp=32,memsize=3072000 qcom_geni_serial.con_enabled=0 nosoftlockup console=ttynull ... log_buf_len=1M ignore_loglevel printk.devkmsg=on bootconfig` | stock `vendor_boot.img` |
+| Bootconfig | `androidboot.hardware=qcom memcg=1 usbcontroller=a600000.dwc3 load_modules_parallel=true hypervisor.protected_vm.supported=true vendor.qspa=true serialconsole=0` | stock `vendor_boot.img` |
+| Stock kernel cmdline / base (LineageOS) | `BOARD_KERNEL_BASE := 0x00000000`, pagesize 4096, offsets 0x8000 / 0x01000000 / 0x0100, `BOARD_DTB_OFFSET := 0x01f00000` (vendor_boot dtb_addr is `0x01f00000` — matches); older recovery tree said `0x3fff8000` | LineageOS tree; stock `vendor_boot.img` |
+| Kernel modules | 341 modules in the vendor ramdisk (`vendor_boot`) | LineageOS `BoardConfig.mk` comment |
+| USB controller | `a600000.dwc3` | stock bootconfig |
 
-## To confirm from firmware / the phone
+## To confirm from the phone (live FDT + firmware)
 
-- [ ] Retail `metroid` panel: DSI controller address, panel node name, brightness range/DCS command, command vs video mode
-- [ ] Retail touch controller and wiring (Goodix GT9916 / FocalTech / ST FTS / other), serial engine, pins, supplies
-- [ ] PMIC arbiter version (v7 vs v8 layout, `channel-map`), PMIC slave IDs for keys, RTC, flash LED, haptics
-- [ ] Wi-Fi / Bluetooth combo chip and firmware (kernel modules, `kiwi` references)
-- [ ] Modem / DSP firmware, IPA, fastrpc
-- [ ] Audio codec, speaker amplifiers, ACDB graphs, microphones
-- [ ] Cameras: sensors, CSI, ISP, clock/PLL configuration
-- [ ] Haptics driver chip, sensors (IMU, light, proximity), charger/fuel gauge
-- [ ] GPU: confirm Adreno 825 chip ID and whether upstream's gen8 driver covers it
-- [ ] UEFI partition contents (drivers, memory map) and fastboot product name
+- [ ] Live FDT (`/sys/firmware/fdt`) vs the offline merged tree (`tools/boards.py compare`)
+- [ ] `/proc/cmdline`: `msm_drm.dsi_display0=` (active panel name)
+- [ ] PMIC arbiter version register, PMIC slave ids (PON, RTC, flash LED, haptics)
+- [ ] Touch controller chip ID (AW869x sibling? FocalTech FTS part number) and SPI wiring keys
+- [ ] Wi-Fi/BT firmware files and WLAN module (`kiwi` / WCN7750)
+- [ ] Modem, DSP, IPA, fastrpc, camera sensors/CSI/ISP, audio codec + amps (live FDT / vendor modules)
+- [ ] Sensors (IMU, light, proximity), charger/gauge, flash LED (torch)
+- [ ] GPU chip ID, speed bins, GMU firmware names (`gen8*` vs `a825*`?)
+- [ ] `fastboot getvar product` / `unlocked`
 
 ## Sources
 
 - `NothingOSS/android_kernel_msm-6.6_nothing_sm8735` (GPL-2.0), branch `sm8735/v/mr`
-- Nothing OS 5.0 full OTA `Metroid_C5.0-260924-2115` (Nothing Archive index)
-- `logix727/android_device_nothing_metroid` and `SavedByLight/android_device_nothing_metroid` (community, reference only)
-- `Project-Silicium/Mu-Silicium` (platform layout, existing Nothing packages)
-- `melvincarroz/ios-hyper` (reference port for popsicle / SM8850)
+- Nothing OS 5.0 images `Metroid_C5.0-260924-2115` (Nothing Archive release: `image-boot.7z`,
+  `image-firmware.7z`, full OTA)
+- `logix727/android_device_nothing_metroid`, `SavedByLight/android_device_nothing_metroid` (community, reference only)
+- `Project-Silicium/Mu-Silicium`; `melvincarroz/ios-hyper` (reference port for popsicle / SM8850)

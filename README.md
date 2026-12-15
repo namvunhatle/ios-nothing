@@ -25,15 +25,15 @@ More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md)
 
 ## Status
 
-| Gate | What | State |
+| Gate | What | State (2026-12-16) |
 | --- | --- | --- |
-| G0 | Offline groundwork: firmware, kernel source, package skeleton, Linux ARM64 build env, repo/CI | In progress |
-| G1 | Phone data: bootloader unlock, pull UEFI/firmware/FDT with temp root, DSU check | Not started |
-| G2 | UEFI (Mu-Silicium port for SM8735 / `metroid`) starts with `fastboot boot` | Not started |
+| G0 | Offline groundwork: firmware, kernel source, package skeleton, Linux ARM64 build env, repo/CI | **In progress** — stock images extracted and verified, merged `phone.dts` built, `metroid` package passes `tools/boards.py check`, VM + theos ready; `make check` has 2 failing host tests to investigate; Rust/`ipsw`/IPSW still to install |
+| G1 | Phone data: bootloader unlock, pull live FDT/UEFI/firmware with temp root, DSU check | Not started (needs the phone) |
+| G2 | UEFI (Mu-Silicium port for SM8735 / `metroid`) starts with `fastboot boot` | Not started — no public SM8735 package exists; the stock `uefi.img` is already in hand offline |
 | G3 | HakiOS loader + kernel log on the phone's screen (`phone_first`) | Not started |
 | G4 | First Darwin frame (software drawing, `gpu=0`) | Not started |
 | G5 | Input and display: touch, buttons, brightness, thermal, CPU frequency, battery | Not started |
-| G6 | Radios and peripherals: Wi-Fi/BT, modem, sound, cameras, GPU, haptics, sensors, Glyph Matrix | Not started |
+| G6 | Radios and peripherals: Wi-Fi/BT (WCN7750), modem, sound (WCD939x/WSA884x), cameras, GPU (Adreno 825), Awinic haptics, sensors, Glyph Matrix | Not started |
 | G7 | Persistent install: DSU storage, slot B boot menu, updates, rollback | Not started |
 
 "Seen on the phone", "passes host checks" and "compiles" are kept apart on purpose; nothing in the

@@ -37,9 +37,22 @@ From ios-hyper's `uefi/build.sh` and `Documentation/porting.md` (step 2):
 4. **Popsicle-style `ios-hyper.conf` values** for metroid: `FD_BASE`, `FD_SIZE`, header version 4,
    fastboot product name, framebuffer base reported by the loader.
 
+## What is already in hand offline
+
+- **Stock `uefi.img`** from Nothing OS 5.0 (`image-firmware.7z`): 2,797,568 bytes, SHA-256
+  `77de75d4bf83b22d9f5a61cac17ed2ada9f1453ec6ccaa4f41af580823b9be04`, ELF64 ARM, Qualcomm UEFI
+  ("UEFI DXE", "Sec.efi", "DxeCore.efi" strings). Kept at `refs/fw-out/uefi.img` (never committed).
+  Its driver list (DXE volume contents) has not been unpacked yet.
+- **Merged device tree** (`phone.dts`) and the Tuna `vendor_boot` bootconfig/cmdline.
+- **Reserved memory and platform blocks** in `soc.dtsi` (GIC, UFS, SPMI, RPMH, TLMM); the splash
+  region sits at `0xfc800000` (size `0x02b00000`) — the same address popsicle's loader reports for
+  its framebuffer, which is a useful hint for `loader { fb-base }` once the loader runs.
+
 ## What can be done without the phone
 
 - Study `pongPkg`, `spacewarPkg` and `popsiclePkg` side by side and draft `metroidPkg`'s layout.
+- Unpack `refs/fw-out/uefi.img` (FFS/DXE volumes) to list the vendor UEFI drivers available for
+  `Binaries/` (the ios-hyper `uefi-extract.py` helper is the model).
 - Clone Mu-Silicium at the pin used by ios-hyper inside the Linux VM and confirm it builds for an
   existing package (e.g. `pong`) on ARM64 — this validates the build toolchain before any metroid code.
 - Draft the memory map from the kernel source (`tuna-reserved-memory.dtsi`) and the ABL/kernel logs

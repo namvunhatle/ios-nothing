@@ -263,7 +263,40 @@ Each small image passed the same structural check as the first build: gzip kerne
   `fdt-live.dtb` (738,235 B, `d00dfeed`); payload magic `XNUP`, size 20,592,112, entries
   `loader.efi`/`kernel`/`cmdline` parse cleanly. `tools/image.py verify` (fork commit `6922690`
   adds the header v4 reader) reports `metroid, 17a234f, phone_first: as its manifest says`.
-  The private build inputs are beside it in `refs/uefi-metroid-out/hakios-uefi-inputs/`.
+  The private build inputs are beside it in `refs/uefi-metroid-out/hakios-uefi-inputs/`
+  (`BootShim.bin`, `SILICIUM_UEFI.fd`, and the built `loader.efi` 463,360 B SHA-256
+  `3eaa7678…98aa26`).
+
+### QEMU checks of the phone payload (2026-12-16)
+
+The exact `metroid.payload` (phone `loader.efi` built with `PAYLOAD_BASE=0xE4000000`, kernel,
+`phone_first` cmdline) boots in QEMU `virt` when the payload is also mapped at the address the
+loader reads: `tools/qemu-kernel.sh --image` maps it at `0xF0000000`, so pass one extra loader
+device line. Evidence logs are in `refs/qemu-tests/`.
+
+```sh
+tools/qemu-kernel.sh --image refs/uefi-metroid-out/hakios/metroid.payload \
+  --seconds 45 --until 'platform qemu-virt' \
+  --qemu "-device loader,file=$PWD/refs/uefi-metroid-out/hakios/metroid.payload,addr=0xE4000000,force-raw=on"
+```
+
+- Log shows `platform qemu-virt`, payload entries `loader.efi`/`kernel`/`cmdline`, then
+  `Darwin Kernel Version 12377.121.6 … DEVELOPMENT_ARM64_BCM2837` and VM bootstrap messages.
+- The payload extracted from the private personalized image (`refs/hakios-personalized/boot.img`
+  → `metroid.mine.payload`) gives 4 entries (`identity` `0x189c` B), loader line
+  `identity: from the payload (t8030, 828x1792)` and kernel line `GenericARMPE: platform "N104AP"`.
+  That confirms the placeholder loader + payload identity path works in QEMU, not only statically.
+- `make qemu` itself uses the loader at `arch/arm64/boot/loader.efi`; after the metroid rebuild
+  that file has `PAYLOAD_BASE=0xE4000000`, while the script's own synthetic payload is at
+  `0xF0000000`, so the loader prints `no payload at e4000000 (magic 0)` and holds in USB recovery.
+  Use a default-address loader alongside it (`refs/qemu-tests/loader-qemu.efi`, PE base
+  `0xA1000000`, SHA-256 `a31d51aa…0eaa33`):
+  `QEMU_LOADER=.../loader-qemu.efi make qemu` → exit 0 (2026-12-16: boot script all `ok`,
+  `qemu_post_test` 34 tests / 1422 checks passed / 0 failed, SMP 4+1 CPUs `ok`; log
+  `refs/qemu-tests/qemu-make-20261216.log`). Plain `make qemu` with the metroid loader in the VM
+  hits the `no payload at e4000000` case above. Full Darwin user space in QEMU is not reachable
+  from this tree alone: its image scripts need the unpublished `darwin-renoir` tree and an
+  unpacked IPSW.
 
 ### Staged for real Darwin (private, 2026-12-16)
 

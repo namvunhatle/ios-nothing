@@ -133,7 +133,32 @@ popsicle's loader reports as its framebuffer base, so it is the first candidate 
 - **Merged device tree**, live FDT (`phone-live.dts`) and `soc.dtsi` blocks (GIC, UFS, SPMI, RPMH,
   TLMM, GIC redistributor details).
 
-## What a port needs (still to build)
+## Build status (2026-12-16): `metroidPkg` builds on ARM64
+
+The package sources live in this repository under `uefi/metroidPkg/` (+ `uefi/metroid.toml`); the
+build recipe and Linux-ARM64 quirks are in [uefi/README.md](../uefi/README.md). Built in the OrbStack
+Ubuntu 26.04 arm64 VM against Mu-Silicium at ios-hyper's pin (`7a2ada1…`, with its patches):
+
+- Upstream `onyx` (POCO F7, same SM8735/Bonito) first: **build Success**, `Mu-onyx.img` 1,740,800 B
+  — toolchain (clang/lld 21, `CLANGPDB_AARCH64_PREFIX=aarch64-linux-gnu-`) validated.
+- **`metroid`**: `--update` + build **Success**, 49 images verified, build time ~14 s:
+  - `Build/metroidPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd` — 3,145,728 B (`0x300000`), SHA-256
+    `15e2289ebe2de456e632356f9d8097d8cf515bc78c56fb572428e7cb8e370e17`
+  - `SILICIUM_UEFI.fd-bootshim` 3,145,840 B (`a939597d…92b1`), `.gz` 1,273,757 B (`409ed5b9…87bb`)
+  - `Mu-metroid.img` 2,027,520 B (`ANDROID!`, header v4, kernel = BootShim + gzipped FD), SHA-256
+    `b85f6aa2a9dfbebdefd8ac680488b3b2e24164b910df6ade0753afd91dca11c1`
+  - Artifacts copied outside the repo to `refs/uefi-metroid-out/` (never committed).
+- Quirks fixed for ARM64: installed `mono-devel` (NuGet in `stuart_update` needs mono) and moved
+  `Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml` aside because the `mu_nasm` NuGet has no ARM64
+  binary and NASM is not used by the AArch64 CLANGPDB build.
+- Package choices: upstream onyx memory layout (`FD_BASE 0xA7100000`, `FD_SIZE 0x300000`, stack
+  `0xA760D000`), `PIL_Reserved` extended to `0x88100000..0x9F880000` for metroid's reserved
+  subsystem memory, FB 1260×2800, SMBIOS Nothing/metroid/A024, DT blob = `phone-live.dtb`,
+  `Binaries/metroid` = the 175 current-build (261127) drivers; 7 onyx-only drivers removed.
+- **Not yet run on the phone** (bootloader was locked at pull time). Next: unlock → `fastboot boot
+  Mu-metroid.img` → screen photo + `nt_uefi` log.
+
+## What a port needs (as built)
 
 From ios-hyper's `uefi/build.sh` and `Documentation/porting.md` (step 2):
 

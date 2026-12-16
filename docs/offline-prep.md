@@ -84,6 +84,19 @@ docs-check, host tests). 184 test sections ran. Result: **exit 2**, caused by th
 Also: the aarch64 half of the driver tests was **skipped** (`no aarch64-linux-gnu-gcc or qemu-aarch64`);
 `gcc-aarch64-linux-gnu` and `qemu-user` still need installing.
 
+### Mu-Silicium build environment (added 2026-12-16)
+
+- Mu-Silicium fetched at ios-hyper's pin (`7a2ada1…`) with submodules and ios-hyper's patches:
+  **5.7 GB** in `~/work/ios-hyper/build/Mu-Silicium`; `.venv` with its pip requirements.
+- Added `mono-devel` (Ubuntu 26.04 arm64) — `stuart_update` runs NuGet through mono.
+- Moved `Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml` aside: `mu_nasm` NuGet is not available for
+  ARM64 and NASM is unused by the AArch64 CLANGPDB build (ARM64 build quirks for upstream).
+- Reference build `onyx`: update + build **Success** (49 images verified, 14 s).
+- `metroidPkg` build: update + build **Success** (49 images verified, 14 s) → `SILICIUM_UEFI.fd`
+  3,145,728 B, `Mu-metroid.img` 2,027,520 B in `refs/uefi-metroid-out/` (see docs/uefi.md).
+- Sources committed in this repo under `uefi/metroidPkg/` + `uefi/metroid.toml`; build steps in
+  `uefi/README.md`.
+
 ### Loader build check on ARM64 Linux
 
 With the `metroid` package copied into `arch/arm64/boot/dts/metroid/`, `arch/arm64/boot/build.sh` in

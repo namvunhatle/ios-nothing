@@ -37,11 +37,13 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 - [x] Fill `soc.dtsi` (clock offsets from `gcc-tuna.c`/`dispcc-tuna.c`, GIC, SPMI, RPMH, TSENS,
       UFS, EPSS + domain-cores, MPIDR, TLMM) and pass `tools/boards.py check`
 - [x] First hardware profile from the merged tree + kernel source (see `docs/hardware.md`)
-- [ ] Finish the hardware/driver gap matrix (camera sensors, sensors, modem/DSP, charger still to identify)
+- [x] Finish the hardware/driver gap matrix (see docs/hardware.md; remaining unknowns listed there)
 - [x] First `make check` run in the ARM64 VM (2 failing host tests + mutate.sh to investigate → issue #15)
 - [x] Install Rust iOS target, `ipsw`, qemu-user/gcc-aarch64-linux-gnu, download + verify the iOS 27 IPSW
 - [x] Pull the `vendor`/`odm` blobs from the full OTA and identify cameras, sensors, GPU firmware, WLAN configs
-- [ ] Scope the Mu-Silicium platform package for SM8735/metroid (`docs/uefi.md`)
+- [x] Build `metroidPkg` for Mu-Silicium on ARM64 (`uefi/metroidPkg`, docs/uefi.md): onyx reference
+      build + metroid build Success, `SILICIUM_UEFI.fd` 3,145,728 B + `Mu-metroid.img` 2,027,520 B
+      (DEBUG, 49 images verified) in `refs/uefi-metroid-out/`
 - [x] Repository infrastructure: CI, release workflow, issue templates, milestones, issues
 
 ### Needs the phone

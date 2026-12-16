@@ -1,0 +1,1 @@
+SOURCE: live device tree of the Nothing Phone (3) (metroid), /sys/firmware/fdt under Nothing OS 5.0 C5.0-261127-1550 (pulled 2026-12-16)

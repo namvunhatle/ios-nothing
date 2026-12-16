@@ -94,6 +94,9 @@ Also: the aarch64 half of the driver tests was **skipped** (`no aarch64-linux-gn
 - Reference build `onyx`: update + build **Success** (49 images verified, 14 s).
 - `metroidPkg` build: update + build **Success** (49 images verified, 14 s) → `SILICIUM_UEFI.fd`
   3,145,728 B, `Mu-metroid.img` 2,027,520 B in `refs/uefi-metroid-out/` (see docs/uefi.md).
+- Later same day: rebuilt with `SmBiosTableDxe` removed and the ported driver workarounds
+  (`uefi/patches/`) → `Mu-metroid-patched.img` 2,023,424 B, SHA-256 `6f61132e…59a19`; private
+  diag images and map/boot-image checks recorded in docs/uefi.md.
 - Sources committed in this repo under `uefi/metroidPkg/` + `uefi/metroid.toml`; build steps in
   `uefi/README.md`.
 

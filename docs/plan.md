@@ -44,6 +44,10 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 - [x] Build `metroidPkg` for Mu-Silicium on ARM64 (`uefi/metroidPkg`, docs/uefi.md): onyx reference
       build + metroid build Success, `SILICIUM_UEFI.fd` 3,145,728 B + `Mu-metroid.img` 2,027,520 B
       (DEBUG, 49 images verified) in `refs/uefi-metroid-out/`
+- [x] Rebuild with `SmBiosTableDxe` removed and port the applicable ios-hyper/OnePlus driver
+      workarounds (`uefi/patches/`) → `Mu-metroid-patched.img` 2,023,424 B (SHA-256
+      `6f61132e…59a19`), plus private `diag-sec` / `diag-log` / `diag-log-patched` images and
+      memory-map/boot-image checks in docs/uefi.md
 - [x] Repository infrastructure: CI, release workflow, issue templates, milestones, issues
 
 ### Needs the phone

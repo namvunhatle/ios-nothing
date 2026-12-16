@@ -88,7 +88,9 @@ READ_LOCK_STATUS   = TRUE
 
   # SmBios
   INF MdeModulePkg/Universal/SmbiosDxe/SmbiosDxe.inf
-  INF SiliciumPkg/Drivers/SmBiosTableDxe/SmBiosTableDxe.inf
+  # SmBiosTableDxe left out: ios-hyper 2026-12-15 found it crashed the UEFI before the boot menu
+  # on a newer firmware with changed clock/DDRInfo drivers; nothing in the port reads SMBIOS.
+  #INF SiliciumPkg/Drivers/SmBiosTableDxe/SmBiosTableDxe.inf
 
   # ACPI
   #INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf

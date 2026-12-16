@@ -13,6 +13,7 @@ Silicium and the onyxPkg authors.
 | `metroidPkg/Library/MemoryMapLib` | Upstream onyx layout (UEFI FD at `0xA7100000`, size `0x300000`, stack `0xA760D000`) with `PIL_Reserved` extended to `0x88100000..0x9F880000` to cover metroid's reserved subsystem memory |
 | `metroidPkg/Library/ConfigurationMapLib` | Upstream onyx configuration map |
 | `metroid.toml` | Boot shim config: `[uefi_fd] base = 0xA7100000, size = 0x300000`; boot image header v4, gzip kernel, append DTB |
+| `patches/` | Ports of ios-hyper's vendor-driver workarounds onto metroid's 261127 drivers (`patch-metroid-drivers.py`), and what was deliberately not ported |
 
 ## What is NOT in this repository (added locally at build time, never committed)
 
@@ -45,17 +46,34 @@ Linux ARM64 quirks found on Ubuntu 26.04:
   AArch64 CLANGPDB build. Move `Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml` aside before
   `--update`/build.
 
-## Result of the first build (2026-12-16, DEBUG, 49 images verified)
+## Builds (2026-12-16, DEBUG, 49 images verified each)
+
+The first build, before any metroid driver was touched (`SmBiosTableDxe` still in the FDF):
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `Build/metroidPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd` | 3,145,728 (0x300000) | `15e2289ebe2de456e632356f9d8097d8cf515bc78c56fb572428e7cb8e370e17` |
-| `SILICIUM_UEFI.fd-bootshim` | 3,145,840 | `a939597d0070c95b625ada3c06965a01a987342ca11d37c2897fe904f0f392b1` |
-| `SILICIUM_UEFI.fd-bootshim.gz` | 1,273,757 | `409ed5b91d077c9e12145262e08f5170135ae5bd9fb21f42d5c28cf7be5487d0` |
+| `SILICIUM_UEFI.fd` | 3,145,728 (0x300000) | `15e2289ebe2de456e632356f9d8097d8cf515bc78c56fb572428e7cb8e370e17` |
 | `Mu-metroid.img` (Android boot v4, BootShim + FD) | 2,027,520 | `b85f6aa2a9dfbebdefd8ac680488b3b2e24164b910df6ade0753afd91dca11c1` |
 
-Upstream `onyx` was built first as a toolchain check: `Mu-onyx.img` 1,740,800 B, build Success.
+Second build: `SmBiosTableDxe` removed from `metroid.fdf` (ios-hyper 2026-12-15), and separately
+the same with `uefi/patches/patch-metroid-drivers.py` applied to `Binaries/metroid`:
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `SILICIUM_UEFI.fd` (SmBiosTableDxe removed) | 3,145,728 | `4442790b2d350c9f9dd73f6ec5abffa0df0ef25a567a550ea42c2e0279519205` |
+| `Mu-metroid-core.img` (SmBiosTableDxe removed) | 2,023,424 | `8bb45b70e3b1292fb6baa958f6b05e8dc037ebf9f7aae4f2905eccc9e0052574` |
+| `SILICIUM_UEFI.fd` (patched drivers) | 3,145,728 | `3c4ed95ae3a608b55307aaeb9250403b358d0822a632d5abe849255077197760` |
+| `Mu-metroid-patched.img` (patched drivers) | 2,023,424 | `6f61132eb958bb02f365bdcdd20646c4547db6f195c676292efebb81ba359a19` |
+
+A third set of private diagnostic images (same package, no driver patches unless marked) is
+described in [docs/uefi.md](../docs/uefi.md#offline-verification-2026-12-16): `diag-sec`
+(SEC paints the splash framebuffer white, waits 10 s, PSCI reset) and `diag-log` (debug log drawn
+on screen, 30 ms/line), plus `diag-log-patched` (same log with the patched drivers).
+
+Every built image's kernel is gzip(BootShim + FD) followed by the live `fdt-live.dtb`, byte for
+byte. Upstream `onyx` was built first as a toolchain check: `Mu-onyx.img` 1,740,800 B, build
+Success.
 
 **Not yet tried on the phone**: the bootloader was locked (`ro.boot.flash.locked=1`) when last
-checked; `fastboot boot Mu-metroid.img` is the next step after unlock. Artifacts are kept outside
-the repository in `refs/uefi-metroid-out/`.
+checked; `fastboot boot` of a diagnostic image first, or `Mu-metroid-patched.img`, is the next step
+after unlock. Artifacts are kept outside the repository in `refs/uefi-metroid-out/`.

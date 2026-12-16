@@ -158,6 +158,74 @@ Ubuntu 26.04 arm64 VM against Mu-Silicium at ios-hyper's pin (`7a2ada1…`, with
 - **Not yet run on the phone** (bootloader was locked at pull time). Next: unlock → `fastboot boot
   Mu-metroid.img` → screen photo + `nt_uefi` log.
 
+## Offline verification (2026-12-16)
+
+Done later the same day, still without booting the phone.
+
+### Map, boot image and firmware content
+
+- **Memory map vs live DT and ABL**: none of the UEFI `AddMem` regions of `MemoryMapLib` overlap
+  each other; no usable (BsData/RtData/Conv) region overlaps any `reserved-memory` node of the live
+  FDT. The 20 DT reserved nodes outside the map (`gunyah_hyp_mem`, `tz_merged_mem`, `oem_vm_mem`,
+  `llcc_lpi_mem`, …) lie outside every mapped region. `Display_Reserved` (`0xFC800000`, `0x2B00000`)
+  equals the DT's `splash_region`; the 1260×2800×32 bpp framebuffer is 14.1 MB inside it. Every
+  usable region lies inside an ABL `Final RAM Partitions` available range; the `AddMem` regions not
+  inside those ranges are all deliberate `Reserv` entries (`XBL_DT`, `AOP`, `UEFI_Log`, `SMEM`,
+  `PvmFw`, `PIL_Reserved`, `XBL_Ramdump`).
+- **`Mu-metroid.img`** (first build): header v4; the gzip kernel decompresses byte-for-byte to
+  `BootShim.bin` + `SILICIUM_UEFI.fd`; the bytes after the gzip stream are exactly `fdt-live.dtb`
+  (`d00dfeed`, 738,235 B). BootShim disassembly copies `0x300000` bytes to `0xA7100000`; the FD
+  starts with `b +0x1000` into SEC. FD size is `0x300000`, FV built, 49 images verified.
+- **Debug log**: `SiliciumPkg.dsc.inc` sets `SerialPortLib` to `FrameBufferSerialPortLib`
+  (`PcdFrameBufferDelay` 1000 µs per line here), so the DEBUG build already draws the UEFI log on
+  `Display_Reserved` (`0xFC800000`). On the phone, ABL leaves the panel scanning out the splash
+  rectangle only if it does not power the panel down before `fastboot boot`.
+
+### Driver workarounds
+
+`SmBiosTableDxe` is removed from `metroid.fdf` (same reason as ios-hyper's 2026-12-15 popsicle
+change). ios-hyper's popsicle binary workarounds were ported to the Nothing 261127 drivers in
+[`uefi/patches/`](../uefi/patches/README.md); each site is byte-checked and maps onto the same
+code structure: `SPMIDxe` arbiter-config routine returns success, `ButtonsDxe` key id 1 maps to
+Enter, `UsbConfigDxe` skips the guarded IOMMU attach, `UsbMsdDxe` zeroes the first command byte,
+`PmicDxeLa` nops the first three calls of the four-call init wrapper, `TzDxeLA` sets the
+`LoadSecureApps` done byte at `0xF5B0`, and `UFSDxe` gets the three OnePlus patch sites plus an
+`.extra` PE section trampoline (`155,648` → `159,744` B). All patched `.efi` blobs are embedded
+whole in `FVMAIN.Fv`. The two other popsicle `PmicDxeLa` routines (SDAM boot-error check and ADC
+bring-up) were **not** ported: Nothing's `PmicDxeLa` is a different build without those
+OnePlus/Oplus routines, so there is no verified equivalent site.
+
+Cross-check from `refs/driver-ref/`: the OnePlus 15 (`infiniti`) drivers in Mu-Silicium's
+`Binaries/` and metroid's drivers share most code (`match.py`); `uefi-port-patches.py` in report
+mode could not port them automatically (offsets/context differ), hence the manual port. Tips on
+the patches: `SPMIDxe` `0x2E98` (function prologue → `mov w0,wzr; ret`), `ButtonsDxe` `0x3860`
+(`mov w8,#0xd; b 0x3818`), `UsbConfigDxe` `0x4C90` (`b 0x4CB4`), `UsbMsdDxe` `0x403C`
+(`mov w8,wzr`), `PmicDxeLa` `0x4164/0x416C/0x4174` (three `nop`s), `TzDxeLA` `0xF5B0` (`0x01`),
+`UFSDxe` `0xAB80`, `0x10A80`, `0x11CB4` (+ `.extra` at `0x26000`).
+
+### Images built for the first boot (private, under `refs/uefi-metroid-out/`)
+
+| Directory / file | What it is | Size | SHA-256 |
+| --- | --- | --- | --- |
+| `diag-sec/Mu-metroid-sec.img` | `-DPOPSICLE_SEC_PROBE=1`: SEC fills `Display_Reserved` white, waits 10 s, PSCI resets; SmBiosTableDxe removed, no driver patches | 2,023,424 | `e88ed131382f9c1b7a029a46f99a5f98cef4a6445cace9cb60c9f5b61c8be510` |
+| `diag-log/Mu-metroid-log.img` | `PcdFrameBufferDelay=30000`, SmBiosTableDxe removed, raw 261127 drivers | 2,023,424 | `40a7b524af577ad5b50f1a79e1e081765d2f80a4c2d89968d96daab4a7843d24` |
+| `core/Mu-metroid-core.img` | SmBiosTableDxe removed, raw drivers, delay 1000 | 2,023,424 | `8bb45b70e3b1292fb6baa958f6b05e8dc037ebf9f7aae4f2905eccc9e0052574` |
+| `patched/Mu-metroid-patched.img` | SmBiosTableDxe removed + all `uefi/patches/` drivers, delay 1000 | 2,023,424 | `6f61132eb958bb02f365bdcdd20646c4547db6f195c676292efebb81ba359a19` |
+| `diag-log-patched/Mu-metroid-log-patched.img` | as patched + `PcdFrameBufferDelay=30000` | 2,023,424 | `2fdf2bf1dfc4d67beee22b5a9da2ce39dd0d732ac636dec584b7cf7a94a1da52` |
+| first build `Mu-metroid.img` | original (SmBiosTableDxe still present, raw drivers) | 2,027,520 | `b85f6aa2a9dfbebdefd8ac680488b3b2e24164b910df6ade0753afd91dca11c1` |
+
+Each image passed the same structural check as the first build: gzip kernel = `BootShim.bin` +
+`SILICIUM_UEFI.fd`, appended bytes = `fdt-live.dtb`, FD exactly 3 MB.
+
+### Still open offline
+
+- Pick metroid's HakiOS payload/loader base(s) and fix `XnuLoader.h`'s popsicle `0xE0600000`
+  payload base (outside metroid's ABL-available `0xE2320000..0xFF800000`); BootShim currently has
+  no `PAYLOAD_BASE`/`XNUP` payload (fine for the first UEFI display test, needed before starting
+  HakiOS from the menu).
+- HakiOS kernel/loader build and `make check` (#15) on the ARM64 VM.
+- Real run: `fastboot boot` + screen photo + `nt_uefi` log (bootloader unlock still pending).
+
 ## What a port needs (as built)
 
 From ios-hyper's `uefi/build.sh` and `Documentation/porting.md` (step 2):

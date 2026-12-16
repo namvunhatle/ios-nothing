@@ -17,7 +17,7 @@ Qualcomm phone.
 | Codename | `metroid` (board `arbok`) |
 | SoC | Qualcomm SM8735 (Snapdragon 8s Gen 4), platform `tuna` / `sun` |
 | GPU | Adreno 825 |
-| Display | 2800 × 1260, 144 Hz (per community recovery/LineageOS configuration) |
+| Display | 6.67" flexible AMOLED, 2800 × 1260 (portrait 1260 × 2800), 10-bit, 120 Hz — live DT timings: 120 / 90 / 60 Hz (`timing@0/1/2`), panel `rm692j0` (BOE RM692J0, DSC command mode); 460 dpi (community recovery config) |
 | Kernel | GKI 6.6 (`NothingOSS/android_kernel_msm-6.6_nothing_sm8735`) |
 | Nothing OS builds | phone runs `C5.0-261127-1550` (slot `_a`); offline images analysed from `Metroid_C5.0-260924-2115` (slot b of the Dec 5 backup matched it) |
 | Quirks | Glyph Matrix (489-LED rear matrix), A/B + dynamic partitions, boot image header v4 |

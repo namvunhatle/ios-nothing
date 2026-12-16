@@ -14,7 +14,7 @@ are extracted.
 | SoC | SM8735 (Snapdragon 8s Gen 4) | `NothingOSS/android_kernel_msm-6.6_nothing_sm8735` description |
 | Platform / DTS family | `tuna` (clock headers use `sun` names) | kernel source `tuna.dtsi`, `gcc-tuna.c` |
 | GPU | **Adreno 825** (`qcom,gpu-model = "Adreno825"`) | merged `phone.dts` (from `vendor_boot` + `dtbo`) |
-| Display | 2800 × 1260, 460 dpi (recovery config); panel node below | merged `phone.dts`; community recovery `BoardConfig.mk` |
+| Display | 6.67" flexible AMOLED, **2800 × 1260** (portrait 1260 × 2800), 10-bit (30 bpp), **120 Hz** — live DT timings 120 / 90 / 60 Hz (`timing@0/1/2`); physical 70 × 154 mm from the DT; 460 dpi from the community recovery config (its `TW_FRAMERATE=144` is not the panel refresh rate) | live `phone-live.dts` panel node `rm692j0`; `docs/hardware.md` panel row below |
 | Stock OS analysed offline | **Nothing OS 5.0**, build `Metroid_C5.0-260924-2115` for the OTA / image bundles | Nothing Archive release notes |
 | Phone actually running | **Nothing OS 5.0 `C5.0-261127-1550`** (Android 17; system fingerprint `Nothing/Metroid/Metroid:17/CQ2A.260522.002-CP2A.260605.016/2611271550:user/release-keys`, vendor fingerprint `Nothing/Metroid/Metroid:15/AQ3A.250924.001/2611271550:user/release-keys`), slot `_a`, SKU `ROW`, temp root via adb | live pull `refs/phone-pull/props.txt` (2026-12-16) |
 | RAM / storage (this phone) | **12 GB RAM variant** (UEFI log: installed 12288 MB, available 11982 MB; memory base `0x80000000`); UFS SKhynix `HN8T174EJKX075`, firmware `A304` | bootloader log in `refs/phone-backup/nt_uefi.img` |

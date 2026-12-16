@@ -265,13 +265,26 @@ Each small image passed the same structural check as the first build: gzip kerne
   adds the header v4 reader) reports `metroid, 17a234f, phone_first: as its manifest says`.
   The private build inputs are beside it in `refs/uefi-metroid-out/hakios-uefi-inputs/`.
 
+### Staged for real Darwin (private, 2026-12-16)
+
+- The Apple identity was extracted from `refs/iPhone12,1_27.0_24A437_Restore.ipsw`
+  (`Firmware/all_flash/DeviceTree.n104ap.im4p`, LZFSE) with `ipsw img4 im4p extract` to
+  `refs/iphone-identity/DeviceTree.bin` (234,956 B). None of Apple's data is in the repo or in
+  `hakios/boot.img`; keep the directory and the images below private.
+- `mkidentity.py --blob` made the 6,300 B payload identity `refs/iphone-identity/identity.bin`
+  (SHA-256 `40731d49…0ff7020c`). `tools/image.py personalize` on `hakios/boot.img` produced
+  `refs/hakios-personalized/boot.img` (SHA-256 `c1835cff…f62bffc`) that adds the `identity` entry
+  to the XNUP payload (4 entries: `loader.efi`, `kernel`, `cmdline`, `identity`; loader still built
+  with the placeholder, kernel and `phone_first` cmdline unchanged, boot header v4, appended DTB
+  equals `fdt-live.dtb`). The published `hakios/boot.img` hash and `tools/image.py verify` result
+  are unchanged; use the personalized copy for Darwin runs on this phone.
+
 ### Still open offline
 
-- Real Darwin on phone still needs the Apple identity (`identity.h` in loader; current loader is
-  placeholder, so only the open HakiOS kernel/G3 run is ready; `phone_first` boot args).
 - Real run: `fastboot boot` + screen photo + `nt_uefi` log (bootloader unlock still pending).
   Suggested order after unlock: `diag-sec` → `diag-log`/`diag-log-patched` →
-  `patched/Mu-metroid-patched.img` → `hakios/boot.img`.
+  `patched/Mu-metroid-patched.img` → `hakios/boot.img` (G3) → `refs/hakios-personalized/boot.img`
+  (G4, carries the `n104ap` identity).
 
 ## What a port needs (as built)
 

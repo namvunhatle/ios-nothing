@@ -11,9 +11,10 @@ permissions:
   contents: read
 
 env:
-  # the kernel's repository (ios-hyper), and the branch of it this phone is built with
-  KERNEL_REPOSITORY: melvincarroz/ios-hyper
-  KERNEL_REF: ''
+  # the kernel's repository (our ios-hyper fork with the metroid loader/mkboot changes), and the ref of it this
+  # phone is built with
+  KERNEL_REPOSITORY: namvunhatle/ios-hyper
+  KERNEL_REF: '69226909ae004fc21d207c053663cdb60b4c0e55'
 
 jobs:
   hygiene:

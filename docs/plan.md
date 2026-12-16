@@ -55,10 +55,13 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 
 ## Risks and unknowns
 
+Bootloader unlock is not counted as a risk: the phone's owner confirms it can be unlocked (tracked
+in issue #8 only for the procedure and the recorded `fastboot getvar` values).
+
 | Risk | Why it matters | What reduces it |
 | --- | --- | --- |
 | No UEFI port exists for SM8735 / `sun` / `tuna` | Nothing starts without a UEFI; Mu-Silicium has Nothing packages only for `pong` (SM8475) and `spacewar` (SM7325) | Build from the existing packages, the phone's own UEFI drivers and kernel/ABL information; debug with `UEFI_DIAG` style probes on the phone |
-| Bootloader may be locked | Without unlock there is no `fastboot boot` and no way to test any image | Confirm early; LineageOS builds for `metroid` suggest unlocking is possible |
+| UEFI port may stall | No public Mu-Silicium package exists for SM8735 / `tuna` / `sun`; memory map, FD base and framebuffer base have to be found and debugged on the phone | Use the stock `uefi.img` drivers already extracted, Nothing's pong/spacewar packages and popsicle's package as templates, `fastboot boot` + on-screen UEFI probes for the debug loop |
 | Hardware is largely different from popsicle | Popsicle drivers that are phone-specific (modem, camera, Wi-Fi "peach", audio DSP, GPU 840, rear display) cannot be assumed to run on metroid | Identify parts from the OTA and kernel source first; reuse only "data" drivers and matching "part" drivers |
 | Apple Silicon Linux build is untested upstream | ios-hyper was built on x86-64 Ubuntu / WSL2 | Run `make check` and the generic builds in the ARM64 VM early; fix small issues as they appear |
 | Disk space on the build Mac | ios-hyper needs ~80 GB free; the Mac has ~108 GB total free | Delete the OTA zip after extraction; keep caches small; consider an external drive |

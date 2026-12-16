@@ -219,11 +219,24 @@ Each image passed the same structural check as the first build: gzip kernel = `B
 
 ### Still open offline
 
-- Pick metroid's HakiOS payload/loader base(s) and fix `XnuLoader.h`'s popsicle `0xE0600000`
-  payload base (outside metroid's ABL-available `0xE2320000..0xFF800000`); BootShim currently has
-  no `PAYLOAD_BASE`/`XNUP` payload (fine for the first UEFI display test, needed before starting
+- Wire the HakiOS payload into the UEFI boot image: candidate `PAYLOAD_BASE = 0xE4000000` (64 MB)
+  and loader base `0xE8000000` are inside ABL's `0xE2320000..0xFF800000`, free of DT reserved-memory
+  and of every `MemoryMapLib` region; still to change are `XnuLoader.h`'s popsicle `0xE0600000`,
+  a `MemoryMapLib` `XNU Payload` reserval, BootShim's `PAYLOAD_BASE`, and the boot image
+  assembly (`mkbase.py` currently hardcodes popsicle's bases). BootShim still has no
+  `PAYLOAD_BASE`/`XNUP` payload (fine for the first UEFI display test, needed before starting
   HakiOS from the menu).
-- HakiOS kernel/loader build and `make check` (#15) on the ARM64 VM.
+- `board.dts` now records the `uefi { fd-base = 0xA7100000; fd-size = 0x300000; header-version = 4; }`
+  section matching `metroid.toml`. A `loader { fb-base = <0xFC800000>; }` section (the DT's
+  `splash_region`) is not committed yet: it is also popsicle's `fb_base`, and `tools/boards.py check`
+  refuses two boards with the same framebuffer base when both packages are in the checkout. In a
+  temporary metroid-only checkout (popsicle package moved out), loader.efi embedded `metroid` and
+  `make image DEVICE=metroid` produced `build/images/metroid/metroid.payload` (20,591,608 B, XNUP
+  20,591,600) — no `boot.img` without `firmware/metroid/uefi/` in the kernel checkout.
+- HakiOS kernel build (20,128,504 B, SHA-256 `7c95519a…c2f9cd2`) and QEMU tests (`make qemu`, all
+  three scripts including 34 kernel tests / 1477 checks) passed; loader (`loader.efi` 462,848 B)
+  built. `make check` passes on the ARM64 VM (exit 0, host + aarch64 tests) after the two fork fixes;
+  see [docs/offline-prep.md](offline-prep.md) for the packages, audio-graph stubs and test-fix details.
 - Real run: `fastboot boot` + screen photo + `nt_uefi` log (bootloader unlock still pending).
 
 ## What a port needs (as built)

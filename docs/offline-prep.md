@@ -70,19 +70,22 @@ and `sdks/iPhoneOS16.5.sdk` are present.
 Ubuntu 26.04 quirk: the official `install-theos` script installs a `libxml2` package that was renamed
 (`libxml2-16`); the script was patched on the fly (`libxml2` → `libxml2-16`) for the dependency line.
 
-### `make check` on ARM64 Linux (first run, 6m55s)
+### `make check` on ARM64 Linux (2026-12-16: exit 0)
 
-Ran in `~/work/ios-hyper` (`make check`: lint, boards-check, kconfig-check,
-docs-check, host tests). 184 test sections ran. Result: **exit 2**, caused by three things:
+`make check` in `~/work/ios-hyper` (lint, boards-check, kconfig-check, docs-check and all host +
+aarch64 driver tests) passes: **exit 0**, no `FAILED` lines, mutate.sh 5 checks ok. The first run
+(6m55s, before aarch64 tools were installed) failed on three items; two full reruns found one more
+host-compiler issue. Causes and fixes (in the fork, commits `ed020c1`, `1f72a1c`):
 
-| Failing item | What happened | Note |
+| Item | What happened | Cause and fix |
 | --- | --- | --- |
-| `touch_fts_thread_test` → `bring_up_fails` | Expected log `touchscreen unavailable`, got the "given up" sequence ending in "no application ID 0x5652 ... no firmware is flashed" | Needs a look: may be an ARM64 / 64-bit-format or timing difference in the test expectation |
-| `rpmh_test` → `no_answer` | Took 5988 ms, test wants 150 ms … 5 s ("after about a fifth of a second") | Likely timing under sanitizers on ARM64; to rerun alone |
-| `mutate.sh` (on `example_led.c`) | Exited non-zero; the script's own output was not captured before the log's end | To rerun by hand; may need a tool not installed in the VM |
+| `touch_fts_thread_test` → `bring_up_fails` | Expected `touchscreen unavailable` but the 10 s wait expired inside the bit-bang fallback probe | Host `fakekernel.c` used `nanosleep` for every wait; on OrbStack a 1 µs nanosleep takes ~1.3 ms (~3 ms under sanitizers), so the 1 µs bit-bang sleeps made the probe take >10 s. `workbench/fakekernel/fakekernel.c`: waits of ≤200 µs now spin; longer ones still sleep. `bring_up_fails` passes (~3 s). |
+| `rpmh_test` → `no_answer` | Took 5988 ms (and 6086 / 5281 ms in reruns), test wants 150 ms … 5 s | Same timer-slack cause: RPMh's 2000 × `sleep_us(100)` retry loop rounded 100 µs sleeps to 1–3 ms → ~6 s. With ≤200 µs spinning, `no_answer` passes (~0.6 s incl. process start). |
+| `minicrypto_test` (host) | GCC 15 compile error: `__builtin_arm_rsr64` implicit declaration | Host `cc` on Ubuntu ARM64 is GCC, which has no ARM `__builtin_arm_rsr64`; `workbench/run.sh` now probes the compiler and adds `-DCC_DIT_MAYBE_SUPPORTED=0` when missing. Host and aarch64 tests both pass (193 checks each). |
+| `mutate.sh` (example_led) | First log stopped at its header with exit 2 | All 5 checks pass by hand (`caught by: pin_in_use`, `MISSED` expected, compile errors expected, `does not include board/ddr.c`); the old log's truncation was `make` ending after earlier failures. Now prints `mutate.sh: 5 checks, ok`. |
+| aarch64 half of driver tests | Skipped first run (`no aarch64-linux-gnu-gcc or qemu-aarch64`) | `gcc-aarch64-linux-gnu` and `qemu-user` installed; both host (sanitizers) and aarch64 (qemu-aarch64) runs execute and pass. |
 
-Also: the aarch64 half of the driver tests was **skipped** (`no aarch64-linux-gnu-gcc or qemu-aarch64`);
-`gcc-aarch64-linux-gnu` and `qemu-user` still need installing.
+The fork's `kernel/build.sh` was also recorded non-executable (`100644`) and is fixed (`ed020c1`).
 
 ### Mu-Silicium build environment (added 2026-12-16)
 
@@ -100,13 +103,39 @@ Also: the aarch64 half of the driver tests was **skipped** (`no aarch64-linux-gn
 - Sources committed in this repo under `uefi/metroidPkg/` + `uefi/metroid.toml`; build steps in
   `uefi/README.md`.
 
-### Loader build check on ARM64 Linux
+### Loader, kernel and QEMU on ARM64 Linux (2026-12-16)
 
-With the `metroid` package copied into `arch/arm64/boot/dts/metroid/`, `arch/arm64/boot/build.sh` in
-the VM produces `loader.efi` (462,848 bytes) with clang/lld. `build/boards/platforms.h` still lists
-only `popsicle` and `qemu-virt`: that table is filled from boards that have a `loader { }` section,
-and `metroid` has none yet (framebuffer base etc. are unknown until the UEFI/loader runs on the phone
-or the live device tree is read). The build itself is clean on ARM64.
+Added for the HakiOS side: `gawk autoconf automake uuid-dev` (host tools; `uuid/uuid.h` was missing
+for XNU's `exporthdrs`) and `qemu-system-arm qemu-efi-aarch64` (QEMU `virt` with AAVMF).
+
+- **Kernel**: `JOBS=8 make kernel` in `~/work/ios-hyper` assembled `../xnu-12377-hakios` (601 MB,
+  Apple XNU 12377.121.6 + HakiOS overlay/patches) and `../xnu-12377-hakios-deps` (151 MB, fetched
+  by `kernel/deps/stage1.sh`), then linked with theos cctools:
+  `BUILD/obj/mach.development.bcm2837` 20,128,504 B, SHA-256
+  `7c95519acada81d9f1d049bab358a5bd3d120b23d3eec9a1a45cce163c2f9cd2`; board table 3 boards
+  (metroid, popsicle, qemu-virt), kconfig 62/62 symbols on.
+  - Before the build: `kernel/build.sh` was recorded `100644` in the fork → `chmod +x`.
+  - `drivers/board/sm8850_dsp.c` includes three audio-graph headers made from a phone's ACDB and
+    never committed; the build used the same stand-ins as `kernel/syntax-check.sh`, written
+    untracked to `$XNU_SRC/bsd/dev/board/sm8850_adsp_{graph,graph_rec,voice}.h`.
+- **Loader**: `make loader` built `loader.efi` 462,848 B with a placeholder identity (no
+  `../ios27/DeviceTree.bin` on the VM). `build/boards/platforms.h` from the normal checkout lists
+  only `popsicle` and `qemu-virt`: metroid has no `loader { }` section yet, and its DT-backed
+  candidate `fb-base = 0xFC800000` is also popsicle's `fb-base`, which `tools/boards.py check`
+  rejects when both packages are present. In a temporary metroid-only setup (popsicle package
+  moved out, `loader { fb-base = <0xFC800000>; }` added locally, not committed), loader.efi embedded
+  `metroid` and `make image DEVICE=metroid` built `build/images/metroid/metroid.payload`
+  (20,591,608 B, XNUP size 20,591,600) + `manifest.json` + `README.md`. `boot.img` was not made:
+  the kernel checkout has no `firmware/metroid/uefi/{SILICIUM_UEFI.fd,BootShim.bin,device-tree.dtb}`
+  (phone files live in `refs/`, never committed). The checkout restored afterwards.
+- **QEMU**: `make qemu` exited 0: `qemu_boot_test.sh` (loader + kernel + shell tests, no panic),
+  `qemu_post_test.sh` (34 of the kernel's tests, 1477 checks passed, 0 failed) and
+  `qemu_smp_test.sh` (4 processors and 1 processor, no panic) all passed.
+- Candidate HakiOS payload regions checked offline against the live DT reserved-memory, the ABL
+  `Final RAM Partitions` and `MemoryMapLib`: `PAYLOAD_BASE = 0xE4000000` (64 MB) and loader base
+  `0xE8000000` are free (inside ABL's `0xE2320000..0xFF800000`, no DT/UEFI overlap). `XnuLoader.h`
+  in the fork still hardcodes popsicle's `0xE0600000` and BootShim has no `PAYLOAD_BASE` yet, so
+  wiring the payload into the UEFI image is still to do.
 
 ### Toolchain — complete inside the VM
 

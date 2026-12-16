@@ -39,6 +39,8 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 - [x] First hardware profile from the merged tree + kernel source (see `docs/hardware.md`)
 - [x] Finish the hardware/driver gap matrix (see docs/hardware.md; remaining unknowns listed there)
 - [x] First `make check` run in the ARM64 VM (2 failing host tests + mutate.sh to investigate → issue #15)
+- [x] `make check` on the ARM64 VM passes (exit 0) after ios-hyper fork fixes for tiny host waits and
+      GCC's missing `__builtin_arm_rsr64` (commits `ed020c1`, `1f72a1c`)
 - [x] Install Rust iOS target, `ipsw`, qemu-user/gcc-aarch64-linux-gnu, download + verify the iOS 27 IPSW
 - [x] Pull the `vendor`/`odm` blobs from the full OTA and identify cameras, sensors, GPU firmware, WLAN configs
 - [x] Build `metroidPkg` for Mu-Silicium on ARM64 (`uefi/metroidPkg`, docs/uefi.md): onyx reference
@@ -48,6 +50,9 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
       workarounds (`uefi/patches/`) → `Mu-metroid-patched.img` 2,023,424 B (SHA-256
       `6f61132e…59a19`), plus private `diag-sec` / `diag-log` / `diag-log-patched` images and
       memory-map/boot-image checks in docs/uefi.md
+- [x] Build the HakiOS kernel and loader on ARM64 and pass `make qemu` (34 kernel tests, 1477
+      checks, SMP and boot scripts); `metroid.payload` built in a temporary metroid-only setup
+      (docs/offline-prep.md)
 - [x] Repository infrastructure: CI, release workflow, issue templates, milestones, issues
 
 ### Needs the phone

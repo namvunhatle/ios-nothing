@@ -73,4 +73,12 @@
 	mic {
 		codec-reset = <150>;
 	};
+
+	// Our Mu-Silicium metroidPkg image (uefi/metroid.toml: FD base 0xA7100000, size 0x300000,
+	// Android boot image header v4).
+	uefi {
+		fd-base = <0xA7100000>;
+		fd-size = <0x300000>;
+		header-version = <4>;
+	};
 };

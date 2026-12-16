@@ -4,12 +4,13 @@ iOS 27 (Darwin 27) on the **Nothing Phone (3)** (`metroid`, Qualcomm SM8735 / Sn
 next to Nothing OS. A port of [ios-hyper](https://github.com/melvincarroz/ios-hyper) to a second
 Qualcomm phone.
 
-> **Status: first UEFI images built and checked offline — nothing has run on the phone yet (2026-12-16).**
+> **Status: first UEFI images and the HakiOS kernel built and checked offline — nothing has run on the phone yet (2026-12-16).**
 > The Mu-Silicium UEFI package for the phone (`uefi/metroidPkg`) builds (`SILICIUM_UEFI.fd` and
 > boot v4 images), with `SmBiosTableDxe` removed and ios-hyper's driver workarounds ported to the
 > phone's 261127 drivers (`uefi/patches/`); diagnostic images for the first boot are built outside
-> the repo (`docs/uefi.md`). The HakiOS device package is ready; neither has been booted on the
-> phone yet (bootloader unlock pending). It needs an unlocked bootloader; use everything at your own risk.
+> the repo (`docs/uefi.md`). The HakiOS kernel and loader build on ARM64 and pass the QEMU tests
+> (`docs/offline-prep.md`); nothing has been booted on the phone yet (bootloader unlock pending).
+> It needs an unlocked bootloader; use everything at your own risk.
 
 ## The phone
 
@@ -30,10 +31,10 @@ More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md)
 
 | Gate | What | State (2026-12-16) |
 | --- | --- | --- |
-| G0 | Offline groundwork: firmware, kernel source, package skeleton, Linux ARM64 build env, repo/CI | **Done except open tooling nit** — stock images + OTA `vendor`/`odm` extracted and verified, merged `phone.dts` built, `metroid` package passes `tools/boards.py check`, VM has the full toolchain (theos, Rust 1.99.1 + iOS target, `ipsw`, IPSW 24A437 verified), stock `uefi.img` drivers extracted, **`metroidPkg` for Mu-Silicium built** (`uefi/metroidPkg`, `SILICIUM_UEFI.fd` 3,145,728 B + `Mu-metroid.img` 2,027,520 B, 49 images verified) and rebuilt with `SmBiosTableDxe` removed + driver workarounds ported (`Mu-metroid-patched.img` 2,023,424 B, SHA-256 `6f61132e…59a19`); offline verification + diag images in `docs/uefi.md`; open: `make check` has 2 failing host tests (#15) |
+| G0 | Offline groundwork: firmware, kernel source, package skeleton, Linux ARM64 build env, repo/CI | **Done** — stock images + OTA `vendor`/`odm` extracted and verified, merged `phone.dts` built, `metroid` package passes `tools/boards.py check`, VM has the full toolchain (theos, Rust 1.99.1 + iOS target, `ipsw`, IPSW 24A437 verified), stock `uefi.img` drivers extracted, **`metroidPkg` for Mu-Silicium built** (`uefi/metroidPkg`, `SILICIUM_UEFI.fd` 3,145,728 B + `Mu-metroid.img` 2,027,520 B, 49 images verified) and rebuilt with `SmBiosTableDxe` removed + driver workarounds ported (`Mu-metroid-patched.img` 2,023,424 B, SHA-256 `6f61132e…59a19`); offline verification + diag images in `docs/uefi.md`; `make check` on the ARM64 VM passes (exit 0) after fork fixes (`ed020c1`, `1f72a1c`) |
 | G1 | Phone data: bootloader unlock, pull live FDT/UEFI/firmware with temp root, DSU check | **In progress** — live FDT, cmdline and props pulled on build `C5.0-261127-1550` (slot `_a`, `dtbo_idx=145`; `compare` identical; panel `rm692j0` confirmed); all nine current slot a partitions pulled and analysed (`uefi_a` rebuilt Nov 27, `dtbo_a` 149 overlays, `vendor_boot_a`, `boot_a`, `init_boot_a`, `vbmeta_a`, `xbl_a`, `abl_a`, `bluetooth_a` with WCN7750 BT patch/NVM extracted). Still to do: bootloader unlock, `gsi_tool` check |
 | G2 | UEFI (Mu-Silicium port for SM8735 / `metroid`) starts with `fastboot boot` | **Images built, not yet run on the phone** — `metroidPkg` (derived from upstream onyxPkg, SM8735/Bonito) builds cleanly on ARM64; original `Mu-metroid.img` and the current `Mu-metroid-core.img` / `Mu-metroid-patched.img` (SmBios removed, driver workarounds ported) plus `diag-sec` / `diag-log` release images are ready in `refs/uefi-metroid-out/`; blocked on bootloader unlock (`ro.boot.flash.locked=1` at last pull). FD base for the custom build `0xA7100000`, `FD_SIZE 0x300000`; stock FD was `0xA7000000`; `Display_Reserved` = DT `splash_region` `0xFC800000` (`docs/uefi.md`) |
-| G3 | HakiOS loader + kernel log on the phone's screen (`phone_first`) | Not started |
+| G3 | HakiOS loader + kernel log on the phone's screen (`phone_first`) | **Kernel, loader and QEMU tests pass offline; not yet on the phone** — HakiOS kernel 20,128,504 B (SHA-256 `7c95519a…c2f9cd2`, board table metroid/popsicle/qemu-virt), loader 462,848 B; `make qemu` exit 0 (boot script, 34 kernel tests / 1477 checks, SMP tests); `metroid.payload` 20,591,608 B built in a temporary metroid-only checkout; `XnuLoader.h`/BootShim payload wiring and `loader { }` fb-base collision with popsicle still open (`docs/offline-prep.md`, `docs/uefi.md`) |
 | G4 | First Darwin frame (software drawing, `gpu=0`) | Not started |
 | G5 | Input and display: touch, buttons, brightness, thermal, CPU frequency, battery | Not started |
 | G6 | Radios and peripherals: Wi-Fi/BT (WCN7750), modem, sound (WCD939x codec + 2× TFA98xx amps; WSA/SoundWire path disabled in DT), cameras, GPU (Adreno 825), Awinic AW86938 haptics, sensors, Glyph Matrix | Not started |

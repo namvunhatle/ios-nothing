@@ -53,10 +53,11 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 - [ ] Confirm bootloader unlock state (`ro.boot.flash.locked=1` at pull time) and `fastboot getvar product/unlocked`
 - [x] Analyse the 2026-12-05 full partition backup (slot b = 260924, older slot a): UEFI FD base
       `0xA7000000`, stock FD `0x2A8000`, 12 GB RAM, AW86938 haptic, bootloader memory map (docs/uefi.md)
-- [x] Pull the running build's main slot partitions (`dtbo_a`, `vendor_boot_a`, `boot_a`, `uefi_a`):
-      Desktop/dump of 2026-12-16 analysed; current `uefi_a` driver set extracted (Nov 27 rebuild)
-- [ ] Remaining current-build partitions if needed later: `init_boot_a`, `vbmeta_a`, `xbl_a`, `abl_a`,
-      `bluetooth_a`, modem/dsp firmware (backup has older slot a versions)
+- [x] Pull the running build's slot partitions (`boot_a`, `dtbo_a`, `init_boot_a`, `uefi_a`,
+      `vbmeta_a`, `vendor_boot_a`, `xbl_a`, `abl_a`, `bluetooth_a`): Desktop/dump of 2026-12-16
+      analysed; current `uefi_a` driver set extracted (Nov 27 rebuild); WCN7750 BT patch/NVM
+      (`ornbtfw10.*`, `ornnv10.bin`) extracted from `bluetooth_a`
+- [ ] Modem/DSP partitions of the current build if needed later (dec 5 backup has older slot a)
 - [ ] Check whether Nothing OS 5.0 ships `gsi_tool` (DSU support)
 - [ ] Try the UEFI image with `fastboot boot`
 - [ ] Each hardware bring-up gate after G2

@@ -100,10 +100,18 @@ From `~/Desktop/dump`, copied to `refs/phone-current/` (247 MB):
 
 | File | Size / SHA-256 | Facts |
 | --- | --- | --- |
-| `uefi_a.img` | 5,242,880 B / `9508a5c9…ac388fe` | ELF64 `PT_LOAD` at `0xA7000000`, filesz/memsz `0x2A8000`, FV at +`0x1000` (same FD layout as 260924); rebuilt **Nov 27 2026**, `BOOT.MXF.2.5.1-00294-PAKALA-1`; 175 drivers extracted to `refs/uefi-current-extracted/` (91/175 files differ from 260924, same names) |
-| `dtbo_a.img` | 52,428,800 B / `4c4bf125…f9936a4` | **149 overlays**, Nothing overlay (matrix_leds + focaltech) at index **145** (312,309 B) — matches live `ro.boot.dtbo_idx=145` |
-| `vendor_boot_a.img` | 100,663,296 B / `2378781d…eba5614` | vendor_boot v4; ramdisk 9,081,813 B; DTB section 8,293,259 B = 19 FDTs |
-| `boot_a.img` | 100,663,296 B / `0bf5a770…d2d0f09` | header v4; kernel `6.6.127-android15-8-g48ecd0dc7be8-ab16146939-4k` |
+| `uefi_a.img` | 5,242,880 B / `9508a5c9c7301722…` | ELF64 `PT_LOAD` at `0xA7000000`, filesz/memsz `0x2A8000`, FV at +`0x1000` (same FD layout as 260924); rebuilt **Nov 27 2026**, `BOOT.MXF.2.5.1-00294-PAKALA-1`; 175 drivers extracted to `refs/uefi-current-extracted/` (91/175 files differ from 260924, same names) |
+| `dtbo_a.img` | 52,428,800 B / `4c4bf125abf86e9f…` | **149 overlays**, Nothing overlay (matrix_leds + focaltech) at index **145** (312,309 B) — matches live `ro.boot.dtbo_idx=145` |
+| `vendor_boot_a.img` | 100,663,296 B / `2378781d72564fb7…` | vendor_boot v4; ramdisk 9,081,813 B; DTB section 8,293,259 B = 19 FDTs |
+| `boot_a.img` | 100,663,296 B / `0bf5a77011a17d37…` | header v4; kernel `6.6.127-android15-8-g48ecd0dc7be8-ab16146939-4k` |
+| `init_boot_a.img` | 8,388,608 B / `933aae9bf7831c6e…` | Android bootimg v4 ramdisk (no kernel) |
+| `vbmeta_a.img` | 65,536 B / `71b35a7a72b24021…` | `AVB0`, required 1.0, auth 576 B, aux 5,312 B, algo 2 (SHA256_RSA4096), flags 0, pubkey 1,032 B |
+| `xbl_a.img` | 6,291,456 B / `079bd4aed24f2e87…` | ELF32 RISC-V; `QC_IMAGE_VERSION_STRING=BOOT.MXF.2.5.1-00294-PAKALA-1.118837.3` |
+| `abl_a.img` | 8,388,608 B / `d709823baf3b005f…` | ELF32 ARM (ABL / UEFI boot loader stage) |
+| `bluetooth_a.img` | 8,388,608 B / `84f9daab36f9539b…` | FAT16 partition (8 MB) containing `image/`: **`ornbtfw10.mbn`** (135,951 B), **`ornbtfw10.tlv`** (123,975 B), **`ornbtfw10.ver`** (`BTFW.ORNE.1.0.0-00178-PATCHZ-1.121929.3.177727.3_DEF`), **`ornnv10.bin`** (9,904 B NVM), files dated 2026-11-27; extracted copies in `refs/phone-current/bluetooth/` |
+
+All nine current-slot files differ by SHA-256 from both the 260924 OTA images and the older slot a
+in the Dec 5 backup — this is the build `261127` firmware set for the port.
 
 Kernel build progression seen: old slot a `…-ab15218529-4k` → OTA 260924 `…-ab15756704-4k` → current
 261127 `…-ab16146939-4k`.
@@ -154,7 +162,7 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 | Touch | **FocalTech** `focaltech,fts_ts` on SPI `qupv3_se4_spi` (`0xa90000`), IRQ GPIO 176, reset GPIO 189, max 10 fingers, panel 1260×2800, supplies `vdd` = L22B, `iovcc` = L1D | Candidates: `touch-ft3658u` (FocalTech on SPI) or `touch-ft5x06` (I2C, not this wiring); wiring still to be completed in `touch { }` |
 | Haptics | **Awinic AW86938** — confirmed by the phone's own UEFI log: `I2CHapticDxe: detected aw86938` (driver v1.5.0), `f0=1711`, `f0_pre=1700`, cal limits 1445–1955, cal data `0x03`. DT: `awinic,haptic_hv@5a` on I2C `i2c@89c000` (`qupv3_se15_i2c`), reset GPIO 128, IRQ GPIO 175, AW869x configuration block; plus `qcom,hv-haptics@f000` in PMIH010x. Cmdline: `haptic.uefi_f0_calidata=3 haptic.uefi_f0=1711` | `haptic-aw86927` (AW86927) is the closest existing driver, same Awinic AW869x family — adapt for the AW86938 |
 | Glyph Matrix | `Nothing,matrix_leds_spi` on SPI `qupv3_se10_spi` (`0x888000`), LDO enable on GPIO 79, pinctrl states `matrix_leds_power_on/off` | New driver (no rear display; this replaces popsicle's `rear-display`) |
-| Wi-Fi / Bluetooth | **WCN7750** ("kiwi WLAN"): `qcom,wcn7750`, `qcom,wcn7750-bt`, `qcom,btfmswr_slave`; BT wake keys `enable-ppid` 1675, `sw-ctrl` 80; Wi-Fi pins `<35 4 80>`. Vendor `firmware/wlan/qca_cld/` ships `wcn7750/` and `kiwi_v2/` config dirs (`WCNSS_qcom_cfg.ini`, `wlan_mac.bin`); WLAN firmware blobs sit in the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`) | Existing parts are WCN6750 and Peach — WCN7750 needs its own bring-up |
+| Wi-Fi / Bluetooth | **WCN7750** ("kiwi WLAN"): `qcom,wcn7750`, `qcom,wcn7750-bt`, `qcom,btfmswr_slave`; BT wake keys `enable-ppid` 1675, `sw-ctrl` 80; Wi-Fi pins `<35 4 80>`. Vendor `firmware/wlan/qca_cld/` ships `wcn7750/` and `kiwi_v2/` config dirs (`WCNSS_qcom_cfg.ini`, `wlan_mac.bin`); WLAN firmware blobs sit in the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`). **BT firmware patch/NVM in hand** from `bluetooth_a` (FAT16): `ornbtfw10.tlv` (TLV patch), `ornbtfw10.mbn`, `ornnv10.bin` (NVM), version `BTFW.ORNE.1.0.0-00178-PATCHZ-1.121929.3.177727.3_DEF` (`refs/phone-current/bluetooth/`) | Existing parts are WCN6750 and Peach — WCN7750 needs its own bring-up (BT init via `bluetooth { rampatch; nvm; }` data is now available) |
 | Audio | WCD939x codec (+ WCD9378 nodes), WSA884x speaker amps on SoundWire, `tfa,tfa98xx`, LPASS WSA macro, PMIH010x SWR haptics; sound card `tuna-qrd-snd-card`; mic codec reset GPIO 150; ACDB calibration at `etc/acdbdata/tuna_qrd/QRD_tuna_acdb_cal.acdb` | Not AW88261 / WCD938x: audio needs new work |
 | Cameras | From vendor `lib64/camera/*arbok*`: **wide = OmniVision OV50H** (`arbok_wide_p24c256f_ov50h`), **front = Samsung S5KJN1** (`arbok_front_p24c128g_s5kjn1`), **ultra-wide = Samsung S5KJN1** (`arbok_ultrawide_p24c128g_s5kjn1`), **telephoto = Samsung S5KJN5** (`arbok_tele_p24c256f_s5kjn5`). Camera ICP firmware `CAMERA_ICP.*` in `vendor/firmware` | ios-hyper's `camera-sm8850`/`camera-sm7325` parts are for other sensors/ISP wiring — new port needed |
 | Fingerprint | `goodix,fingerprint` | Not needed for Darwin |
@@ -183,10 +191,9 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 - [x] `/proc/cmdline`: `msm_drm.dsi_display0=qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — panel confirmed
 - [x] `ro.boot.dtbo_idx=145` — overlay 145 confirmed
 - [ ] Bootloader unlock (`ro.boot.flash.locked` was `1` at pull time) and `fastboot getvar product/unlocked`
-- [x] Current-built slot a dump (2026-12-16): `boot_a`, `dtbo_a`, `uefi_a`, `vendor_boot_a` analysed
-      (`docs/uefi.md`, `refs/phone-current/`). Still to pull for the current build: `init_boot_a`,
-      `vbmeta_a`, `xbl_a`, `abl_a`, `bluetooth_a` (the Dec 5 backup only has slot b = 260924 and an
-      older slot a)
+- [x] Current-built slot a dump (2026-12-16, all nine): `boot_a`, `dtbo_a`, `uefi_a`, `vendor_boot_a`,
+      `init_boot_a`, `vbmeta_a`, `xbl_a`, `abl_a`, `bluetooth_a` analysed (`docs/uefi.md`,
+      `refs/phone-current/`); BT firmware files `ornbtfw10.{tlv,mbn,ver}` + `ornnv10.bin` extracted
 - [ ] PMIC arbiter version register, PMIC slave ids (PON on PMK8550 and RTC known from the tree; flash LED
       not found yet). Haptic chip confirmed: Awinic **AW86938** (UEFI log)
 - [ ] Flash LED / torch part and wiring (not identified from the overlay yet)

@@ -20,17 +20,25 @@ Sources (all private, kept outside the repository in `refs/`):
 
 - **Current build `C5.0-261127-1550` slot `_a` dump (2026-12-16)** — `~/Desktop/dump`,
   copied to `refs/phone-current/` (247 MB):
-  - `uefi_a.img` (5,242,880 B, SHA-256 `9508a5c9…ac388fe`): ELF64, one `PT_LOAD` at **`0xA7000000`**,
+  - `uefi_a.img` (5,242,880 B, SHA-256 `9508a5c9c7301722…`): ELF64, one `PT_LOAD` at **`0xA7000000`**,
     filesz/memsz `0x2A8000`, FV at `+0x1000`; build stamp **Nov 27 2026**,
     `QC_IMAGE_VERSION_STRING=BOOT.MXF.2.5.1-00294-PAKALA-1`, source tree `…/BonitoLAA/…/RELEASE_CLANG160LINUX/…`.
     `uefi-extract.py` → 175 files in `refs/uefi-current-extracted/` (same names as 260924; 91/175
     files differ from the 260924 set — rebuilt).
-  - `dtbo_a.img` (52,428,800 B, SHA-256 `4c4bf125…f9936a4`): **149 overlays**, the Nothing overlay
+  - `dtbo_a.img` (52,428,800 B, SHA-256 `4c4bf125abf86e9f…`): **149 overlays**, the Nothing overlay
     (matrix_leds + focaltech) at index **145** (312,309 B) — matches live `ro.boot.dtbo_idx=145`.
-  - `vendor_boot_a.img` (100,663,296 B, SHA-256 `2378781d…eba5614`): vendor_boot v4, ramdisk
+  - `vendor_boot_a.img` (100,663,296 B, SHA-256 `2378781d72564fb7…`): vendor_boot v4, ramdisk
     9,081,813 B, DTB section 8,293,259 B = 19 FDTs (Tuna base + Sun/SunP/…).
-  - `boot_a.img` (100,663,296 B, SHA-256 `0bf5a770…d2d0f09`): header v4; kernel
+  - `boot_a.img` (100,663,296 B, SHA-256 `0bf5a77011a17d37…`): header v4; kernel
     `6.6.127-android15-8-g48ecd0dc7be8-ab16146939-4k`.
+  - `init_boot_a.img` (8,388,608 B, `933aae9bf7831c6e…`), `vbmeta_a.img` (65,536 B,
+    `71b35a7a72b24021…`, AVB0 flags 0), `xbl_a.img` (6,291,456 B, `079bd4aed24f2e87…`, ELF32
+    RISC-V, `BOOT.MXF.2.5.1-00294-PAKALA-1.118837.3`), `abl_a.img` (8,388,608 B,
+    `d709823baf3b005f…`, ELF32 ARM).
+  - `bluetooth_a.img` (8,388,608 B, `84f9daab36f9539b…`): FAT16 volume with `image/ornbtfw10.mbn`
+    (135,951 B), `image/ornbtfw10.tlv` (123,975 B), `image/ornbtfw10.ver`
+    (`BTFW.ORNE.1.0.0-00178-PATCHZ-1.121929.3.177727.3_DEF`) and `image/ornnv10.bin` (9,904 B NVM),
+    extracted to `refs/phone-current/bluetooth/` — the WCN7750 Bluetooth patch/NVM for later.
 - `refs/phone-backup/uefi_b.img` — slot b's `uefi` partition (260924 build, 5,242,880 B); its first
   2,797,568 bytes are byte-identical to the OTA `uefi.img` (SHA-256 `77de75d4…`), giving the same 175
   files as `refs/uefi-extracted/` (the 260924 set).
@@ -50,8 +58,8 @@ Sources (all private, kept outside the repository in `refs/`):
   | `_a` (old slot before the 261127 update) | older build (kernel `6.6.127-android15-8-g1a9b880d342b-ab15218529-4k`) | dtbo_a has 127 overlays (Nothing overlay with matrix_leds + focaltech at index **123**), uefi_a differs (91/175 files) |
 
   Slot a was overwritten by `261127` after Dec 5; the current slot a images are the Desktop/dump
-  set above. Still not copied from the current build: `init_boot_a`, `vbmeta_a`, `xbl_a`, `abl_a`,
-  `bluetooth_a` (backup has older slot a versions).
+  set above (nine files: boot_a, dtbo_a, init_boot_a, uefi_a, vbmeta_a, vendor_boot_a, xbl_a, abl_a,
+  bluetooth_a — all different from the backup/OTA).
 
 ### Settled from the ELF and the bootloader log
 

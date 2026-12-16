@@ -185,6 +185,8 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 | Stock kernel cmdline / base (LineageOS) | `BOARD_KERNEL_BASE := 0x00000000`, pagesize 4096, offsets 0x8000 / 0x01000000 / 0x0100, `BOARD_DTB_OFFSET := 0x01f00000` (vendor_boot dtb_addr is `0x01f00000` — matches); older recovery tree said `0x3fff8000` | LineageOS tree; stock `vendor_boot.img` |
 | Kernel modules | **341** `.ko` modules in the vendor ramdisk (`vendor_boot_a`, LZ4-compressed cpio) | verified by extracting `vendor_boot_a`; matches the LineageOS `BoardConfig.mk` comment |
 | USB controller | `a600000.dwc3` | stock bootconfig |
+| `fastboot getvar` (locked, 2026-12-16) | `product: sun`, `unlocked: no`, `current-slot: a`, `slot-count: 2`, `secure: yes`, `variant: SM8 UFS`, `is-userspace: no`, `max-download-size: 805306368` | fastboot on the phone |
+| `uefi` partition | `partition-type:uefi: raw`, `partition-size:uefi: 0x500000` (5,242,880 B) | fastboot getvar |
 
 ## To confirm from the phone
 
@@ -208,6 +210,16 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 - [ ] Modem, DSP, IPA, fastrpc, WLAN (WPSS) block addresses from the live tree
 - [ ] GPU chip ID, speed bins, GMU message block; whether `gen80000_*` firmware works with `adreno_gen8.c`
 - [x] `gsi_tool` availability on Nothing OS 5.0: `/system/bin/gsi_tool` present, `gsi_tool status` → `normal`, `com.android.dynsystem` installed (DSU path available for the persistent install)
+
+## DSU path (2026-12-16) — go
+
+Checked with temp root on `C5.0-261127-1550`:
+
+- `/system/bin/gsi_tool` exists; `gsi_tool status` prints `normal`.
+- package `com.android.dynsystem` is installed.
+
+**Go** for the DSU path (installing/removing a GSI not exercised yet) — this is the expected
+host for the persistent iOS install in G7.
 
 ## Sources
 

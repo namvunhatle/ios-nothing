@@ -118,6 +118,19 @@ firmware `gen80000_*`, ACDB `tuna_qrd/QRD_tuna_acdb_cal.acdb`, model A024, board
 stock `uefi.img`: 175 files (12 MB) → `refs/uefi-extracted/{QcomPkg,ArmPkg,EmbeddedPkg,FatPkg,MdeModulePkg,RawFiles}`
 (never committed). Details in [uefi.md](uefi.md).
 
+## Phone pull (2026-12-16, temp root + adb, read-only)
+
+Ran `./scripts/pull-phone.sh ../refs/phone-pull` on the owner's Nothing Phone (3) (without
+`--partitions`): `fdt-live.dtb` (738,235 B, SHA-256 `8589fa71…34a99d`), `cmdline-live.txt`,
+`props.txt`, `SHA256SUMS`, all in `refs/phone-pull/` (never committed). Decompiled to
+`phone-live.dts` (35,802 lines) and compared with `tools/boards.py compare metroid --dts phone-live.dts`:
+same result as the offline merged tree (35 values as in the tree, 1 intentional TLMM difference, 12 not
+in any tree). Findings and confirmed values: [hardware.md](hardware.md), "Live phone pull".
+
+Note: the phone runs **`C5.0-261127-1550`** (slot `_a`, SKU `ROW`, vendor build level Android 15), newer
+than the `Metroid_C5.0-260924-2115` OTA/extracted images used for the offline analysis. The bootloader
+reported `ro.boot.verifiedbootstate=green` and `ro.boot.flash.locked=1` at pull time.
+
 ## Reproducibility notes
 
 - All boot/firmware images extracted so far matched the SHA-256 values in

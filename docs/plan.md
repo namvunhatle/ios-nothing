@@ -46,9 +46,13 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 
 ### Needs the phone
 
-- [ ] Confirm bootloader unlock state (required for `fastboot boot`)
-- [ ] Pull the phone's files with temp root: live FDT, `uefi_a`, `xbl`/`abl`,
-      modem firmware, audio calibration (ACDB), sensor configs
+- [x] Pull live FDT, `/proc/cmdline` and properties with temp root + adb (`scripts/pull-phone.sh`):
+      live FDT compares identically to the offline merged tree; cmdline confirms panel `rm692j0`;
+      `ro.boot.dtbo_idx=145`; running build `C5.0-261127-1550`, slot `_a`
+- [x] Audio calibration (ACDB) and sensor configs — already available offline from the OTA `vendor` image
+- [ ] Confirm bootloader unlock state (`ro.boot.flash.locked=1` at pull time) and `fastboot getvar product/unlocked`
+- [ ] Pull the running build's slot partitions (`--partitions`): `dtbo_a`, `vendor_boot_a`, `boot_a`,
+      `init_boot_a`, `vbmeta_a`, `uefi_a`, `xbl_a`, `abl_a`, `bluetooth`; modem/dsp firmware later
 - [ ] Check whether Nothing OS 5.0 ships `gsi_tool` (DSU support)
 - [ ] Try the UEFI image with `fastboot boot`
 - [ ] Each hardware bring-up gate after G2

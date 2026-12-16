@@ -15,8 +15,8 @@ are extracted.
 | Platform / DTS family | `tuna` (clock headers use `sun` names) | kernel source `tuna.dtsi`, `gcc-tuna.c` |
 | GPU | **Adreno 825** (`qcom,gpu-model = "Adreno825"`) | merged `phone.dts` (from `vendor_boot` + `dtbo`) |
 | Display | 2800 × 1260, 460 dpi (recovery config); panel node below | merged `phone.dts`; community recovery `BoardConfig.mk` |
-| Stock OS analysed | **Nothing OS 5.0**, build `Metroid_C5.0-260924-2115`, fingerprint `Nothing/Metroid/Metroid:17/CQ2A.260522.002-CP2A.260605.016/2609242115:user/release-keys` | Nothing Archive release notes |
-| Target OS on the phone | Nothing OS 5.0 (owner's phone, temp root) | owner |
+| Stock OS analysed offline | **Nothing OS 5.0**, build `Metroid_C5.0-260924-2115` for the OTA / image bundles | Nothing Archive release notes |
+| Phone actually running | **Nothing OS 5.0 `C5.0-261127-1550`** (Android 17; system fingerprint `Nothing/Metroid/Metroid:17/CQ2A.260522.002-CP2A.260605.016/2611271550:user/release-keys`, vendor fingerprint `Nothing/Metroid/Metroid:15/AQ3A.250924.001/2611271550:user/release-keys`), slot `_a`, SKU `ROW`, temp root via adb | live pull `refs/phone-pull/props.txt` (2026-12-16) |
 | Kernel | GKI 6.6 (`NothingOSS/..._sm8735`, branch `sm8735/v/mr`) | kernel repo |
 
 ## Images analysed (all matched the published SHA-256 list)
@@ -47,6 +47,34 @@ Caveat: the LineageOS `build_tuna_dtb.sh` notes that the shipped DTB also folds 
 device-tree packages (camera, audio, display, GPU, DSP, IPA, NFC, fingerprint...) that are not in
 the plain Tuna base. Camera sensor and some audio nodes may therefore be missing from the merged
 offline tree; the live FDT is the final word.
+
+## Live phone pull (2026-12-16)
+
+Read-only pull with `scripts/pull-phone.sh` (temp root + adb); files in `refs/phone-pull/` (never committed):
+
+| File | Size / SHA-256 | What it settles |
+| --- | --- | --- |
+| `fdt-live.dtb` | 738,235 B / `8589fa71…34a99d` | Live device tree from `/sys/firmware/fdt`: root **`Qualcomm Technologies, Inc. Tuna QRD`**, `qcom,board-id = <0x0b 0x00>` — the retail Nothing overlay. Decompiled to 35,802 lines |
+| `cmdline-live.txt` | 1,116 B | `msm_drm.dsi_display0=qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — **panel confirmed by the running kernel**; also `haptic.uefi_f0_calidata=3 haptic.uefi_f0=1711`, `erofs.reserved_pages=128`, `console=ttynull`, `bootconfig` |
+| `props.txt` | 609 B | `ro.boot.dtbo_idx=145` — **confirms overlay #145 (`Tuna QRD`) is the one the bootloader applies**; `ro.boot.slot_suffix=_a`; `ro.boot.boot_devices=soc/1d84000.ufshc`; `ro.boot.verifiedbootstate=green` and `ro.boot.flash.locked=1` (bootloader still locked at pull time); model `A024`, board `sun`; build `C5.0-261127-1550` |
+
+`tools/boards.py compare metroid --dts phone-live.dts` gives the same result as against the offline
+merged tree: **35 values as in the tree, 1 intentional difference (`pins { tlmm }`, the generator's
+`lpi_pinctrl` quirk), 12 not in any tree** (clock offsets, I/O window, measurements). The package needs
+no change from the live tree. The live FDT is slightly smaller than the offline `fdtoverlay` merge
+(738,235 vs 764,368 B); it carries `__symbols__` but no overlay fixup nodes, and comes from the newer
+`261127` build than the `260924` OTA images.
+
+Confirmed by the live pull: overlay 145, panel `rm692j0`, focaltech touch coordinates 1260×2800 / IRQ
+176 / reset 189 / serial engine `0xa90000`, `Nothing,matrix_leds_spi`, `awinic,haptic_hv@5A`,
+`qcom,wcn7750`, WSA884x/TFA98xx audio nodes, PMK8550/PMXR2230/PON/RTC addresses. Sensor/camera nodes are
+still not in the live FDT (they come from vendor modules/overlays); their part numbers come from the
+`vendor` image as recorded below.
+
+The first pull left `refs/phone-pull/partitions/` empty (run without `--partitions`); the current slot's
+`dtbo_a`, `vendor_boot_a`, `boot_a`, `init_boot_a`, `vbmeta_a`, `uefi_a`, `xbl_a`, `abl_a` and
+`bluetooth` are still to be copied with `./scripts/pull-phone.sh ../refs/phone-pull --partitions`, and
+the bootloader still reports `flash.locked=1`.
 
 ## SoC blocks (from the merged `phone.dts` + NothingOSS kernel source)
 
@@ -90,9 +118,9 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 
 | Part | What the tree says | Reuse in ios-hyper? |
 | --- | --- | --- |
-| Panel | `qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — "rm692j0 amoled fhd+ 120hz cmd mode dsi boe panel with DSC", **command mode**, DSI0; Nothing's overlay supplies the **1260×2800** timing (`timing@2`) and brightness: `bl_ctrl_dcs`, min `10`, max `4095` (`0xfff`), `bl-inverted-dbv`, 2 bytes, MSB first; reset GPIO 14; physical 70×154 mm. **Confirmed by the phone's own UEFI** `Panel_rm692j0_120hz_fhd_plus_dsc_cmd.xml`: "RM692J0 Boe Single DSI DSC Command Mode Amoled Panel (1260x2800 24bpp)", 4 DSI lanes, DSC 1.1, slice 630×70 ×2, TE pin used | `backlight.c` type `dcs` + board values; `display-scan` data in `soc.dtsi` |
+| Panel | `qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — "rm692j0 amoled fhd+ 120hz cmd mode dsi boe panel with DSC", **command mode**, DSI0; Nothing's overlay supplies the **1260×2800** timing (`timing@2`) and brightness: `bl_ctrl_dcs`, min `10`, max `4095` (`0xfff`), `bl-inverted-dbv`, 2 bytes, MSB first; reset GPIO 14; physical 70×154 mm. **Confirmed twice**: by the running kernel's cmdline (`msm_drm.dsi_display0=qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd`) and by the phone's own UEFI `Panel_rm692j0_120hz_fhd_plus_dsc_cmd.xml`: "RM692J0 Boe Single DSI DSC Command Mode Amoled Panel (1260x2800 24bpp)", 4 DSI lanes, DSC 1.1, slice 630×70 ×2, TE pin used | `backlight.c` type `dcs` + board values; `display-scan` data in `soc.dtsi` |
 | Touch | **FocalTech** `focaltech,fts_ts` on SPI `qupv3_se4_spi` (`0xa90000`), IRQ GPIO 176, reset GPIO 189, max 10 fingers, panel 1260×2800, supplies `vdd` = L22B, `iovcc` = L1D | Candidates: `touch-ft3658u` (FocalTech on SPI) or `touch-ft5x06` (I2C, not this wiring); wiring still to be completed in `touch { }` |
-| Haptics | Awinic `awinic,haptic_hv@5a` on I2C `i2c@89c000` (`qupv3_se15_i2c`), reset GPIO 128, IRQ GPIO 175, AW869x configuration block; plus `qcom,hv-haptics@f000` in PMIH010x | `haptic-aw86927` (Awinic AW86927) is the closest existing part driver — chip ID to confirm |
+| Haptics | Awinic `awinic,haptic_hv@5a` on I2C `i2c@89c000` (`qupv3_se15_i2c`), reset GPIO 128, IRQ GPIO 175, AW869x configuration block; plus `qcom,hv-haptics@f000` in PMIH010x. **UEFI hands calibration through the cmdline**: `haptic.uefi_f0_calidata=3`, `haptic.uefi_f0=1711` (f0 calibration value for the part) | `haptic-aw86927` (Awinic AW86927) is the closest existing part driver — chip ID to confirm |
 | Glyph Matrix | `Nothing,matrix_leds_spi` on SPI `qupv3_se10_spi` (`0x888000`), LDO enable on GPIO 79, pinctrl states `matrix_leds_power_on/off` | New driver (no rear display; this replaces popsicle's `rear-display`) |
 | Wi-Fi / Bluetooth | **WCN7750** ("kiwi WLAN"): `qcom,wcn7750`, `qcom,wcn7750-bt`, `qcom,btfmswr_slave`; BT wake keys `enable-ppid` 1675, `sw-ctrl` 80; Wi-Fi pins `<35 4 80>`. Vendor `firmware/wlan/qca_cld/` ships `wcn7750/` and `kiwi_v2/` config dirs (`WCNSS_qcom_cfg.ini`, `wlan_mac.bin`); WLAN firmware blobs sit in the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`) | Existing parts are WCN6750 and Peach — WCN7750 needs its own bring-up |
 | Audio | WCD939x codec (+ WCD9378 nodes), WSA884x speaker amps on SoundWire, `tfa,tfa98xx`, LPASS WSA macro, PMIH010x SWR haptics; sound card `tuna-qrd-snd-card`; mic codec reset GPIO 150; ACDB calibration at `etc/acdbdata/tuna_qrd/QRD_tuna_acdb_cal.acdb` | Not AW88261 / WCD938x: audio needs new work |
@@ -117,18 +145,21 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 | Kernel modules | 341 modules in the vendor ramdisk (`vendor_boot`) | LineageOS `BoardConfig.mk` comment |
 | USB controller | `a600000.dwc3` | stock bootconfig |
 
-## To confirm from the phone (live FDT + firmware partitions)
+## To confirm from the phone
 
-- [ ] Live FDT (`/sys/firmware/fdt`) vs the offline merged tree (`tools/boards.py compare`); camera/sensor nodes
-      from the subsystem DT packages are not in the offline base
-- [ ] `/proc/cmdline`: `msm_drm.dsi_display0=` (confirm the active panel node name)
-- [ ] PMIC arbiter version register, PMIC slave ids (PON, RTC, flash LED, haptics)
+- [x] Live FDT (`/sys/firmware/fdt`) vs the offline merged tree — pulled 2026-12-16, same compare result
+- [x] `/proc/cmdline`: `msm_drm.dsi_display0=qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — panel confirmed
+- [x] `ro.boot.dtbo_idx=145` — overlay 145 confirmed
+- [ ] Bootloader unlock (`ro.boot.flash.locked` was `1` at pull time) and `fastboot getvar product/unlocked`
+- [ ] Slot partitions from the running build `C5.0-261127-1550` (`--partitions`): `dtbo_a`, `vendor_boot_a`,
+      `boot_a`, `init_boot_a`, `vbmeta_a`, `uefi_a`, `xbl_a`, `abl_a`, `bluetooth`
+- [ ] PMIC arbiter version register, PMIC slave ids (PON, RTC, flash LED, haptics — PON/RTC known from tree)
 - [ ] Flash LED / torch part and wiring (not identified from the overlay yet)
 - [ ] Exact touch controller part number (FocalTech FTS family) and remaining SPI wiring keys
 - [ ] WLAN/BT firmware blobs from the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`)
 - [ ] Modem, DSP, IPA, fastrpc, WLAN (WPSS) block addresses from the live tree
 - [ ] GPU chip ID, speed bins, GMU message block; whether `gen80000_*` firmware works with `adreno_gen8.c`
-- [ ] `fastboot getvar product` / `unlocked`
+- [ ] `gsi_tool` availability on Nothing OS 5.0 (DSU path for the persistent install)
 
 ## Sources
 

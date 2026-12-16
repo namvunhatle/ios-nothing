@@ -39,6 +39,10 @@ More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md)
 "Seen on the phone", "passes host checks" and "compiles" are kept apart on purpose; nothing in the
 table above claims more than has been verified.
 
+First phone step (nothing is written to the phone): with Nothing OS running, USB debugging on and
+temp root granted to "Shell", run `./scripts/pull-phone.sh ../refs/phone-pull --partitions` to copy
+the live device tree, cmdline, properties and the small slot partitions (out of the repository).
+
 ## What you will need (once there is something to boot)
 
 - **Nothing Phone (3)** with an **unlocked bootloader** (required for `fastboot boot`; unlocking wipes

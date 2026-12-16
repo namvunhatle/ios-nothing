@@ -4,9 +4,10 @@ iOS 27 (Darwin 27) on the **Nothing Phone (3)** (`metroid`, Qualcomm SM8735 / Sn
 next to Nothing OS. A port of [ios-hyper](https://github.com/melvincarroz/ios-hyper) to a second
 Qualcomm phone.
 
-> **Status: offline groundwork — nothing boots yet (2026-12-16).**
-> This repository is the HakiOS device package and working notes for the port. No UEFI, kernel or
-> Darwin image runs on the phone yet. It needs an unlocked bootloader; use everything at your own risk.
+> **Status: first UEFI image built — nothing has run on the phone yet (2026-12-16).**
+> The Mu-Silicium UEFI package for the phone (`uefi/metroidPkg`) builds (`SILICIUM_UEFI.fd` and
+> `Mu-metroid.img`), and the HakiOS device package is ready; neither has been booted on the phone
+> yet (bootloader unlock pending). It needs an unlocked bootloader; use everything at your own risk.
 
 ## The phone
 
@@ -18,7 +19,7 @@ Qualcomm phone.
 | GPU | Adreno 825 |
 | Display | 2800 × 1260, 144 Hz (per community recovery/LineageOS configuration) |
 | Kernel | GKI 6.6 (`NothingOSS/android_kernel_msm-6.6_nothing_sm8735`) |
-| Stock OS tested against | Nothing OS 5.0 (`Metroid_C5.0-260924-2115`) |
+| Nothing OS builds | phone runs `C5.0-261127-1550` (slot `_a`); offline images analysed from `Metroid_C5.0-260924-2115` (slot b of the Dec 5 backup matched it) |
 | Quirks | Glyph Matrix (489-LED rear matrix), A/B + dynamic partitions, boot image header v4 |
 
 More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md).
@@ -39,9 +40,11 @@ More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md)
 "Seen on the phone", "passes host checks" and "compiles" are kept apart on purpose; nothing in the
 table above claims more than has been verified.
 
-First phone step (nothing is written to the phone): with Nothing OS running, USB debugging on and
-temp root granted to "Shell", run `./scripts/pull-phone.sh ../refs/phone-pull --partitions` to copy
-the live device tree, cmdline, properties and the small slot partitions (out of the repository).
+Phone data is already pulled: with Nothing OS running, USB debugging on and temp root granted to
+"Shell", `./scripts/pull-phone.sh ../refs/phone-pull --partitions` copied the live device tree,
+cmdline, properties and the current build's slot partitions (read-only, out of the repository).
+The next phone-side step is unlocking the bootloader and trying the first UEFI image with
+`fastboot boot` (built outside the repo; see [uefi/README.md](uefi/README.md) and issue #11).
 
 ## What you will need (once there is something to boot)
 
@@ -65,6 +68,7 @@ only what belongs to the Nothing Phone (3):
 | Path | Contents |
 | --- | --- |
 | `board.dts`, `soc.dtsi` | The HakiOS device package: what the phone has and where its SoC's blocks are |
+| `uefi/` | Mu-Silicium platform package `metroidPkg`, `metroid.toml` and build recipe ([uefi/README.md](uefi/README.md)); vendor `Binaries/metroid` and the DT blob stay out of the repo |
 | `docs/` | [Porting plan](docs/plan.md), [hardware profile](docs/hardware.md), [UEFI notes](docs/uefi.md), [offline groundwork](docs/offline-prep.md) |
 | `scripts/` | Repository checks and reproducible release packaging |
 | `.github/` | CI checks, tag-driven release workflow, issue templates |

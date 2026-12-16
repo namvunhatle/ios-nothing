@@ -46,7 +46,7 @@ orb create --cpus 6 --memory 16G --disk 85G ubuntu:26.04 ios-nothing-build
 ```
 
 - Ubuntu 26.04 (resolute), arm64, 9 visible CPUs, 16 GB RAM, ~102 GB free in the VM.
-- The Mac's home directory is mounted inside the VM at `~`, so `~/ios-nothing`
+- The Mac's home directory is mounted inside the VM at `~/`, so `~/ios-nothing`
   is visible from both sides. `~/work/ios-hyper` in the VM is a separate Linux clone.
 
 Packages installed inside the VM:

@@ -17,6 +17,7 @@ are extracted.
 | Display | 2800 × 1260, 460 dpi (recovery config); panel node below | merged `phone.dts`; community recovery `BoardConfig.mk` |
 | Stock OS analysed offline | **Nothing OS 5.0**, build `Metroid_C5.0-260924-2115` for the OTA / image bundles | Nothing Archive release notes |
 | Phone actually running | **Nothing OS 5.0 `C5.0-261127-1550`** (Android 17; system fingerprint `Nothing/Metroid/Metroid:17/CQ2A.260522.002-CP2A.260605.016/2611271550:user/release-keys`, vendor fingerprint `Nothing/Metroid/Metroid:15/AQ3A.250924.001/2611271550:user/release-keys`), slot `_a`, SKU `ROW`, temp root via adb | live pull `refs/phone-pull/props.txt` (2026-12-16) |
+| RAM / storage (this phone) | **12 GB RAM variant** (UEFI log: installed 12288 MB, available 11982 MB; memory base `0x80000000`); UFS SKhynix `HN8T174EJKX075`, firmware `A304` | bootloader log in `refs/phone-backup/nt_uefi.img` |
 | Kernel | GKI 6.6 (`NothingOSS/..._sm8735`, branch `sm8735/v/mr`) | kernel repo |
 
 ## Images analysed (all matched the published SHA-256 list)
@@ -76,6 +77,23 @@ The first pull left `refs/phone-pull/partitions/` empty (run without `--partitio
 `bluetooth` are still to be copied with `./scripts/pull-phone.sh ../refs/phone-pull --partitions`, and
 the bootloader still reports `flash.locked=1`.
 
+## Partition backup (2026-12-05, in `~/Downloads/partitions_backup`, 5.1 GB)
+
+A full 114-file partition dump taken on the phone; findings (ELFs, bootloader logs, memory map, RAM,
+UFS, haptic part) are in [uefi.md](uefi.md). Slot mapping by hash: slot **b** = build `260924`
+(boot_b/dtbo_b/vendor_boot_b/uefi_b match the Nothing Archive OTA images), slot **a** = a build older
+than 260924 (dtbo_a has 127 overlays, Nothing overlay at index 123; uefi_a has 91/175 drivers different
+from 260924). Since the phone now runs build `261127` on slot `_a` with `dtbo_idx=145` (149-overlay
+layout), slot a was updated after the backup: **the backup's slot-a images are stale**; the current
+`uefi_a`/`dtbo_a`/`vendor_boot_a`/`boot_a` still need a `--partitions` pull. Small UEFI/boot-chain
+partitions were copied to `refs/phone-backup/` (177 MB, never committed); the backup also holds
+`modem_a/b`, `dsp_a/b`, `bluetooth_a/b`, `toolsfv`, `uefivarstore`, `spunvm`, `vm-bootsys_*`, `nt_*`
+(and the rest of the Qualcomm/Nothing A/B firmware set).
+
+Extra hardware level facts from the bootloader log: platform `QRD` subtype `0`, chip `SM8735` ver `1.1`,
+SKU ID `2`, UEFI `6.0.260924.BOOT.MXF.2.5.1-00294-PAKALA-1` (Sep 24 2026), loader build Sep 24 2026.
+`nt_uefi.img` holds device identifiers (serial/ECID/JTAG) — private, never commit or share.
+
 ## SoC blocks (from the merged `phone.dts` + NothingOSS kernel source)
 
 Held against the phone's device tree by `tools/boards.py compare metroid --dts phone.dts`: 35 values
@@ -120,7 +138,7 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 | --- | --- | --- |
 | Panel | `qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — "rm692j0 amoled fhd+ 120hz cmd mode dsi boe panel with DSC", **command mode**, DSI0; Nothing's overlay supplies the **1260×2800** timing (`timing@2`) and brightness: `bl_ctrl_dcs`, min `10`, max `4095` (`0xfff`), `bl-inverted-dbv`, 2 bytes, MSB first; reset GPIO 14; physical 70×154 mm. **Confirmed twice**: by the running kernel's cmdline (`msm_drm.dsi_display0=qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd`) and by the phone's own UEFI `Panel_rm692j0_120hz_fhd_plus_dsc_cmd.xml`: "RM692J0 Boe Single DSI DSC Command Mode Amoled Panel (1260x2800 24bpp)", 4 DSI lanes, DSC 1.1, slice 630×70 ×2, TE pin used | `backlight.c` type `dcs` + board values; `display-scan` data in `soc.dtsi` |
 | Touch | **FocalTech** `focaltech,fts_ts` on SPI `qupv3_se4_spi` (`0xa90000`), IRQ GPIO 176, reset GPIO 189, max 10 fingers, panel 1260×2800, supplies `vdd` = L22B, `iovcc` = L1D | Candidates: `touch-ft3658u` (FocalTech on SPI) or `touch-ft5x06` (I2C, not this wiring); wiring still to be completed in `touch { }` |
-| Haptics | Awinic `awinic,haptic_hv@5a` on I2C `i2c@89c000` (`qupv3_se15_i2c`), reset GPIO 128, IRQ GPIO 175, AW869x configuration block; plus `qcom,hv-haptics@f000` in PMIH010x. **UEFI hands calibration through the cmdline**: `haptic.uefi_f0_calidata=3`, `haptic.uefi_f0=1711` (f0 calibration value for the part) | `haptic-aw86927` (Awinic AW86927) is the closest existing part driver — chip ID to confirm |
+| Haptics | **Awinic AW86938** — confirmed by the phone's own UEFI log: `I2CHapticDxe: detected aw86938` (driver v1.5.0), `f0=1711`, `f0_pre=1700`, cal limits 1445–1955, cal data `0x03`. DT: `awinic,haptic_hv@5a` on I2C `i2c@89c000` (`qupv3_se15_i2c`), reset GPIO 128, IRQ GPIO 175, AW869x configuration block; plus `qcom,hv-haptics@f000` in PMIH010x. Cmdline: `haptic.uefi_f0_calidata=3 haptic.uefi_f0=1711` | `haptic-aw86927` (AW86927) is the closest existing driver, same Awinic AW869x family — adapt for the AW86938 |
 | Glyph Matrix | `Nothing,matrix_leds_spi` on SPI `qupv3_se10_spi` (`0x888000`), LDO enable on GPIO 79, pinctrl states `matrix_leds_power_on/off` | New driver (no rear display; this replaces popsicle's `rear-display`) |
 | Wi-Fi / Bluetooth | **WCN7750** ("kiwi WLAN"): `qcom,wcn7750`, `qcom,wcn7750-bt`, `qcom,btfmswr_slave`; BT wake keys `enable-ppid` 1675, `sw-ctrl` 80; Wi-Fi pins `<35 4 80>`. Vendor `firmware/wlan/qca_cld/` ships `wcn7750/` and `kiwi_v2/` config dirs (`WCNSS_qcom_cfg.ini`, `wlan_mac.bin`); WLAN firmware blobs sit in the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`) | Existing parts are WCN6750 and Peach — WCN7750 needs its own bring-up |
 | Audio | WCD939x codec (+ WCD9378 nodes), WSA884x speaker amps on SoundWire, `tfa,tfa98xx`, LPASS WSA macro, PMIH010x SWR haptics; sound card `tuna-qrd-snd-card`; mic codec reset GPIO 150; ACDB calibration at `etc/acdbdata/tuna_qrd/QRD_tuna_acdb_cal.acdb` | Not AW88261 / WCD938x: audio needs new work |
@@ -152,8 +170,10 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 - [x] `ro.boot.dtbo_idx=145` — overlay 145 confirmed
 - [ ] Bootloader unlock (`ro.boot.flash.locked` was `1` at pull time) and `fastboot getvar product/unlocked`
 - [ ] Slot partitions from the running build `C5.0-261127-1550` (`--partitions`): `dtbo_a`, `vendor_boot_a`,
-      `boot_a`, `init_boot_a`, `vbmeta_a`, `uefi_a`, `xbl_a`, `abl_a`, `bluetooth`
-- [ ] PMIC arbiter version register, PMIC slave ids (PON, RTC, flash LED, haptics — PON/RTC known from tree)
+      `boot_a`, `init_boot_a`, `vbmeta_a`, `uefi_a`, `xbl_a`, `abl_a`, `bluetooth` (the Dec 5 backup only
+      has slot b = 260924 and an older slot a; see "Partition backup")
+- [ ] PMIC arbiter version register, PMIC slave ids (PON on PMK8550 and RTC known from the tree; flash LED
+      not found yet). Haptic chip confirmed: Awinic **AW86938** (UEFI log)
 - [ ] Flash LED / torch part and wiring (not identified from the overlay yet)
 - [ ] Exact touch controller part number (FocalTech FTS family) and remaining SPI wiring keys
 - [ ] WLAN/BT firmware blobs from the phone's firmware partitions (`firmware_mnt` is empty in `vendor.img`)

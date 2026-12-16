@@ -51,8 +51,11 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
       `ro.boot.dtbo_idx=145`; running build `C5.0-261127-1550`, slot `_a`
 - [x] Audio calibration (ACDB) and sensor configs — already available offline from the OTA `vendor` image
 - [ ] Confirm bootloader unlock state (`ro.boot.flash.locked=1` at pull time) and `fastboot getvar product/unlocked`
+- [x] Analyse the 2026-12-05 full partition backup (slot b = 260924, older slot a): UEFI FD base
+      `0xA7000000`, stock FD `0x2A8000`, 12 GB RAM, AW86938 haptic, bootloader memory map (docs/uefi.md)
 - [ ] Pull the running build's slot partitions (`--partitions`): `dtbo_a`, `vendor_boot_a`, `boot_a`,
       `init_boot_a`, `vbmeta_a`, `uefi_a`, `xbl_a`, `abl_a`, `bluetooth`; modem/dsp firmware later
+      (the backup's slot a predates build 261127)
 - [ ] Check whether Nothing OS 5.0 ships `gsi_tool` (DSU support)
 - [ ] Try the UEFI image with `fastboot boot`
 - [ ] Each hardware bring-up gate after G2

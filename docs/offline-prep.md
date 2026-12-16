@@ -131,6 +131,24 @@ Note: the phone runs **`C5.0-261127-1550`** (slot `_a`, SKU `ROW`, vendor build 
 than the `Metroid_C5.0-260924-2115` OTA/extracted images used for the offline analysis. The bootloader
 reported `ro.boot.verifiedbootstate=green` and `ro.boot.flash.locked=1` at pull time.
 
+## Partition backup (2026-12-05) analysed
+
+The owner's full partition dump (`~/Downloads/partitions_backup`, 114 files, 5.1 GB)
+was hashed, decompiled and its bootloader log read (all kept outside the repo; copies of the small
+UEFI/boot-chain partitions in `refs/phone-backup/`, 177 MB):
+
+- slot **b** images = build `260924` (match the Nothing Archive OTA images; `uefi_b` prefix = OTA
+  `uefi.img`), slot **a** = older build (dtbo 127 overlays, overlay at index 123; `uefi_a` differs in
+  91/175 driver files). Current phone runs slot `_a` on `261127` (`dtbo_idx=145`), so the backup is
+  stale for slot a — pull current `uefi_a` etc. with `--partitions`.
+- `uefi_b.img` ELF: single PT_LOAD paddr **`0xA7000000`**, size `0x2A8000`, FV at `0x1000`.
+- `nt_uefi.img` (Nothing `NOTING_RKL_V0` bootloader log, 128 boots): `Sec.efi` loaded at `0xA7001000`
+  every boot; UEFI `6.0.260924.BOOT.MXF.2.5.1-00294-PAKALA-1`; RAM installed 12288 MB / available
+  11982 MB; chip `SM8735` 1.1; UFS SKhynix `HN8T174EJKX075`; haptic detected as **Awinic AW86938**
+  (`f0=1711`, cal data `0x03`); UEFI "Final RAM Partitions" memory map (incl. `0xA7000000`
+  len `0x11000000`). **The log contains the phone's serial/ECID/JTAG ID: private, never commit.**
+- Details: [uefi.md](uefi.md) and [hardware.md](hardware.md).
+
 ## Reproducibility notes
 
 - All boot/firmware images extracted so far matched the SHA-256 values in

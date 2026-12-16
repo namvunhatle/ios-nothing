@@ -163,6 +163,34 @@ firmware `gen80000_*`, ACDB `tuna_qrd/QRD_tuna_acdb_cal.acdb`, model A024, board
 stock `uefi.img`: 175 files (12 MB) → `refs/uefi-extracted/{QcomPkg,ArmPkg,EmbeddedPkg,FatPkg,MdeModulePkg,RawFiles}`
 (never committed). Details in [uefi.md](uefi.md).
 
+## Phone runtime pull (2026-12-16, temp root + adb + fastboot)
+
+With KernelSU temp root (`adb shell` already uid 0 via `/system/bin/su`) on build
+`C5.0-261127-1550`, pulled into `refs/phone-live/` (private, never committed): `nt_uefi.img`
+(64 MiB), `nt_kmsg.img` (64 MiB), `uefivarstore.img` (512 KiB), `props.txt`, `cmdline.txt`,
+`iomem.txt`, `dmesg.txt`, `latest-boot-kmsg.txt`, `runtime-sysfs.txt`,
+`fastboot-getvar.txt`. Findings are recorded in [hardware.md](hardware.md) and
+[uefi.md](uefi.md):
+
+- `gsi_tool` present (`/system/bin/gsi_tool`, `status` → `normal`), `com.android.dynsystem`
+  installed → DSU path is available for the persistent install later.
+- `fastboot getvar`: `product: sun` (not `metroid`), `unlocked: no`, `current-slot: a`,
+  `slot-count: 2`, `secure: yes`, `variant: SM8 UFS`, `is-userspace: no`, `partition-type:uefi: raw`,
+  `partition-size:uefi: 0x500000`, `max-download-size: 805306368`.
+- Current `nt_uefi` latest `Final RAM Partitions` is identical to the Dec 5 backup list; `Sec.efi`
+  at `0xA7001000`, `DxeCore.efi` around `0xD73CD000`. Current boot kernel log sees
+  `splash_region 0xfc800000..0xff2fffff` (44,032 KiB) and drives the panel 1260×2800 at 120/90 fps.
+- Runtime confirms: PMIC arbiter v7 `0x70020000`; `rtc@6100` on PMK8550; PMIH010x `hv-haptics@f000`;
+  FocalTech FTS v4.2 on SPI `a90000` (`input fts_ts`, firmware
+  `/vendor/firmware/focaltech_ts_fw_boe.bin` 147,456 B, Linux gpio 688/701 = TLMM 176/189);
+  two TFA986x amps (`5-0034`, `5-0035`), WCD939x I2C `3-000e`; `aw9380x_cap` `8-0012` (13 input
+  nodes) beside `haptic_hv` `15-005a` and PMIH010x haptics; Adreno825 (`gpu_model`, 264–1150 MHz
+  table); UFS SKhynix HN8T174EJKX075 A304 with ICE v4.0.3 / MCQ 9 queues; WCN7750/icnss2; all four
+  cameras probe (`ov50h_main`, `s5kjn1_uw`, `s5kjn5_tele`, `s5kjn1_front`).
+- Latest boot cmdline: `haptic.uefi_f0=1714 haptic.uefi_f0_calidata=3` (first pull was 1711).
+- `adb reboot bootloader` + `fastboot reboot` returned to Nothing OS; temp root was lost after the
+  reboot (re-root needed for further root pulls).
+
 ## Phone pull (2026-12-16, temp root + adb, read-only)
 
 Ran `./scripts/pull-phone.sh ../refs/phone-pull` on the owner's Nothing Phone (3) (without

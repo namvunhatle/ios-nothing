@@ -157,6 +157,17 @@ Ubuntu 26.04 arm64 VM against Mu-Silicium at ios-hyper's pin (`7a2ada1…`, with
   `Binaries/metroid` = the 175 current-build (261127) drivers; 7 onyx-only drivers removed.
 - **Not yet run on the phone** (bootloader was locked at pull time). Next: unlock → `fastboot boot
   Mu-metroid.img` → screen photo + `nt_uefi` log.
+- **Runtime re-pull (2026-12-16, temp root + fastboot)**: pulled the current `nt_uefi`, `nt_kmsg`,
+  `uefivarstore` and sysfs/dmesg into `refs/phone-live/` (private). The latest `Final RAM Partitions`
+  is identical to the Dec 5 list above; `Sec.efi` loads at `0xA7001000`, `DxeCore.efi` around
+  `0xD73CD000`; UEFI version string still reports `6.0.260924.BOOT.MXF.2.5.1-00294-PAKALA-1`;
+  boot kernel log shows `haptic.uefi_f0=1714 haptic.uefi_f0_calidata=3` (was 1711 at first pull),
+  `splash_region` at `0xfc800000..0xff2fffff`, PMIC arbiter v7 `0x70020000`, FocalTech FTS v4.2,
+  TFA986x ×2, Adreno825 (`gpu_model`), UFS ICE v4.0.3, WCN7750/icnss2 and all four camera probes.
+  `gsi_tool` is present (`status normal`, `com.android.dynsystem` installed). `fastboot getvar`
+  gives `product: sun`, `unlocked: no`, `secure: yes`, `current-slot: a`, `variant: SM8 UFS`,
+  `partition-size:uefi 0x500000`. Temp root was KernelSU (`/system/bin/su`, uid 0) and is lost
+  after the fastboot reboot until re-rooted.
 
 ## Offline verification (2026-12-16)
 
@@ -265,6 +276,8 @@ From ios-hyper's `uefi/build.sh` and `Documentation/porting.md` (step 2):
    (plenty appears free inside the `0xA7000000` UEFI region and elsewhere — to confirm before building).
 4. **Board values**: `fd-base = 0xA7000000`, `fd-size` (0x300000 when our FD is built),
    `header-version = 4`, `fb-base = 0xFC800000` candidate, and `fastboot getvar product` once read.
+   Read 2026-12-16: `product: sun` (not `metroid`), `unlocked: no`, `secure: yes`, `current-slot: a`,
+   `variant: SM8 UFS`, `partition-type:uefi: raw`, `partition-size:uefi: 0x500000`.
 
 ## What can be done without the phone
 
@@ -293,5 +306,7 @@ From ios-hyper's `uefi/build.sh` and `Documentation/porting.md` (step 2):
 - Which vendor drivers need popsicle-like binary patches, and do the stock drivers boot unpatched
   under Mu-Silicium first?
 - Loader/payload base addresses that survive `fastboot boot`/ABL on SM8735 (no boot yet).
-- Framebuffer base: confirm `0xFC800000` (`splash_region`) from the running loader.
+- Framebuffer base: confirm `0xFC800000` (`splash_region`) from the running loader. The running
+  Android kernel (boot log 2026-12-16) maps `splash_region` `0xfc800000..0xff2fffff` (44,032 KiB)
+  as non-reusable and the panel runs 1260×2800 at 120/90 fps; the loader's own line is still to see.
 - How the loader reaches UFS during bring-up (vendor `UFSDxe` vs Silicium's patched one).

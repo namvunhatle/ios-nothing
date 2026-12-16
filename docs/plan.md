@@ -61,7 +61,9 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
       live FDT compares identically to the offline merged tree; cmdline confirms panel `rm692j0`;
       `ro.boot.dtbo_idx=145`; running build `C5.0-261127-1550`, slot `_a`
 - [x] Audio calibration (ACDB) and sensor configs — already available offline from the OTA `vendor` image
-- [ ] Confirm bootloader unlock state (`ro.boot.flash.locked=1` at pull time) and `fastboot getvar product/unlocked`
+- [ ] Confirm bootloader unlock state: `fastboot getvar` 2026-12-16 gives `product: sun`, `unlocked: no`,
+      `current-slot: a`, `slot-count: 2`, `secure: yes`, `variant: SM8 UFS`, `partition-type:uefi: raw`,
+      `partition-size:uefi: 0x500000`; unlock still pending
 - [x] Analyse the 2026-12-05 full partition backup (slot b = 260924, older slot a): UEFI FD base
       `0xA7000000`, stock FD `0x2A8000`, 12 GB RAM, AW86938 haptic, bootloader memory map (docs/uefi.md)
 - [x] Pull the running build's slot partitions (`boot_a`, `dtbo_a`, `init_boot_a`, `uefi_a`,
@@ -69,7 +71,8 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
       analysed; current `uefi_a` driver set extracted (Nov 27 rebuild); WCN7750 BT patch/NVM
       (`ornbtfw10.*`, `ornnv10.bin`) extracted from `bluetooth_a`
 - [ ] Modem/DSP partitions of the current build if needed later (dec 5 backup has older slot a)
-- [ ] Check whether Nothing OS 5.0 ships `gsi_tool` (DSU support)
+- [x] Check whether Nothing OS 5.0 ships `gsi_tool` (DSU support): `/system/bin/gsi_tool` present,
+      `gsi_tool status` → `normal`, `com.android.dynsystem` installed (2026-12-16)
 - [ ] Try the UEFI image with `fastboot boot`
 - [ ] Each hardware bring-up gate after G2
 

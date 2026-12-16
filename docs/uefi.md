@@ -18,16 +18,29 @@ any public repository found so far (searched 2026-12-16). One has to be built.
 
 Sources (all private, kept outside the repository in `refs/`):
 
-- `refs/phone-backup/uefi_b.img` — slot b's `uefi_a/b` partition (5,242,880 B; 260924 build);
-  its first 2,797,568 bytes are byte-identical to the OTA `uefi.img` (SHA-256 `77de75d4…`), and
-  `uefi-extract.py` gives the same 175 files as `refs/uefi-extracted/`.
-- `refs/phone-backup/uefi_a.img` — the older slot a build (differs from 260924 in 91 of 175
-  extracted driver files); the phone now runs slot `_a` on build `C5.0-261127-1550`, so the current
-  `uefi_a` still has to be pulled from the phone (`scripts/pull-phone.sh OUT --partitions`).
+- **Current build `C5.0-261127-1550` slot `_a` dump (2026-12-16)** — `~/Desktop/dump`,
+  copied to `refs/phone-current/` (247 MB):
+  - `uefi_a.img` (5,242,880 B, SHA-256 `9508a5c9…ac388fe`): ELF64, one `PT_LOAD` at **`0xA7000000`**,
+    filesz/memsz `0x2A8000`, FV at `+0x1000`; build stamp **Nov 27 2026**,
+    `QC_IMAGE_VERSION_STRING=BOOT.MXF.2.5.1-00294-PAKALA-1`, source tree `…/BonitoLAA/…/RELEASE_CLANG160LINUX/…`.
+    `uefi-extract.py` → 175 files in `refs/uefi-current-extracted/` (same names as 260924; 91/175
+    files differ from the 260924 set — rebuilt).
+  - `dtbo_a.img` (52,428,800 B, SHA-256 `4c4bf125…f9936a4`): **149 overlays**, the Nothing overlay
+    (matrix_leds + focaltech) at index **145** (312,309 B) — matches live `ro.boot.dtbo_idx=145`.
+  - `vendor_boot_a.img` (100,663,296 B, SHA-256 `2378781d…eba5614`): vendor_boot v4, ramdisk
+    9,081,813 B, DTB section 8,293,259 B = 19 FDTs (Tuna base + Sun/SunP/…).
+  - `boot_a.img` (100,663,296 B, SHA-256 `0bf5a770…d2d0f09`): header v4; kernel
+    `6.6.127-android15-8-g48ecd0dc7be8-ab16146939-4k`.
+- `refs/phone-backup/uefi_b.img` — slot b's `uefi` partition (260924 build, 5,242,880 B); its first
+  2,797,568 bytes are byte-identical to the OTA `uefi.img` (SHA-256 `77de75d4…`), giving the same 175
+  files as `refs/uefi-extracted/` (the 260924 set).
+- `refs/phone-backup/uefi_a.img` — an older slot a build (kernel `…-ab15218529-4k`, dtbo_a 127
+  overlays with the Nothing overlay at index **123**), 91/175 driver files different from 260924.
 - `refs/phone-backup/nt_uefi.img` — 64 MB Nothing partition `NOTING_RKL_V0` holding the rotating
   bootloader logs (128 boots: PBL/SBL, XBL, UEFI DXE, ABL/BDS). **Contains device identifiers
   (serial, ECID, JTAG ID): never commit or share it**; only the non-identifying facts below are in
-  this document.
+  this document. The logs were written by the 260924 UEFI (`6.0.260924…`, Sep 24 2026 build); the
+  current `uefi_a` is the Nov 27 rebuild of the same 00294 line and keeps the same FD layout.
 - `~/Downloads/partitions_backup` — the full 5.1 GB partition backup taken 2026-12-05
   (114 files). Slot mapping found by hashing:
 
@@ -36,19 +49,18 @@ Sources (all private, kept outside the repository in `refs/`):
   | `_b` (boot_b, dtbo_b, vendor_boot_b, uefi_b) | **C5.0-260924-2115** | boot_b SHA-256 = OTA boot.img (`65f8995d…`), dtbo_b = OTA dtbo.img (149 overlays), vendor_boot_b = OTA vendor_boot.img (`46f2ad4a…`), uefi_b prefix = OTA uefi.img (`77de75d4…`) |
   | `_a` (old slot before the 261127 update) | older build (kernel `6.6.127-android15-8-g1a9b880d342b-ab15218529-4k`) | dtbo_a has 127 overlays (Nothing overlay with matrix_leds + focaltech at index **123**), uefi_a differs (91/175 files) |
 
-  The live pull today says the phone runs slot `_a`, build `C5.0-261127-1550`, `ro.boot.dtbo_idx=145`
-  (149-overlay layout). So slot a was overwritten after Dec 5; the partition backup is useful for
-  analysis but the **current** `uefi_a`, `dtbo_a`, `vendor_boot_a`, `boot_a` must be pulled from the
-  phone for the port.
+  Slot a was overwritten by `261127` after Dec 5; the current slot a images are the Desktop/dump
+  set above. Still not copied from the current build: `init_boot_a`, `vbmeta_a`, `xbl_a`, `abl_a`,
+  `bluetooth_a` (backup has older slot a versions).
 
 ### Settled from the ELF and the bootloader log
 
 | Item | Value | Source |
 | --- | --- | --- |
-| **UEFI FD base** | **`0xA7000000`** | `uefi_b.img` ELF64 has one `PT_LOAD`: paddr/vaddr `0xA7000000`, file offset `0x1000`, filesz = memsz `0x2A8000`; FV starts at +`0x1000`; bootloader log shows `Sec.efi` loaded at `0x0A7001000` on every logged boot |
+| **UEFI FD base** | **`0xA7000000`** | `uefi_b.img` (260924) and the current `uefi_a.img` (261127) ELF64 each have one `PT_LOAD`: paddr/vaddr `0xA7000000`, file offset `0x1000`, filesz = memsz `0x2A8000`; FV starts at +`0x1000`; bootloader log shows `Sec.efi` loaded at `0x0A7001000` on every logged boot |
 | Stock FD image size | `0x2A8000` (2,785,280 B) | FV length in the ELF; partition is 5,242,880 B |
 | `Sec.efi` / `DxeCore.efi` load addresses | `0xA7001000` / `~0xD73CB000`–`0xD73C4000` (varies per boot) | log lines ` - 0x0A7001000 [ 1236] Sec.efi`, ` - 0x0D73CB000 [ 1346] DxeCore.efi` |
-| UEFI version | `6.0.260924.BOOT.MXF.2.5.1-00294-PAKALA-1`, built `Sep 24 2026 21:54:43` | log; loader build `Sep 24 2026 21:36:26` |
+| UEFI version | log: `6.0.260924.BOOT.MXF.2.5.1-00294-PAKALA-1`, built `Sep 24 2026 21:54:43`; current `uefi_a.img`: same `BOOT.MXF.2.5.1-00294-PAKALA-1`, rebuilt **Nov 27 2026** (261127) | log; strings in `refs/phone-current/uefi_a.img` |
 | Platform / chip | `QRD` subtype `0`, `SM8735` ver `1.1`, SKU ID `2`, P_Code `1`; PBL variant `SocBonitoLAA` | log |
 | RAM (this phone) | **Installed 12288 MB** (`0x300000000`), available 11982 MB (`0x2ECE3E000`), memory base `0x80000000`; DDR up to 4224 MHz, current 2096 MHz | log (the phone is the 12 GB variant) |
 | Storage | UFS, SKhynix `HN8T174EJKX075`, firmware `A304` | log |
@@ -90,10 +102,11 @@ popsicle's loader reports as its framebuffer base, so it is the first candidate 
 
 ## Stock UEFI drivers in hand
 
-- Extracted from the stock `uefi.img` / `uefi_b.img` with ios-hyper's
+- Extracted from the stock `uefi.img` / `uefi_a/b` partitions with ios-hyper's
   `tools/ios-hyper/phone/uefi-extract.py` (opens the ELF's LZMA-compressed inner firmware volume):
-  **175 files** under `refs/uefi-extracted/` (260924 = slot b) and `refs/uefi-backup-extracted/`
-  (older slot a, 91 files different).
+  **175 files** per set — current build `261127` in `refs/uefi-current-extracted/` (authoritative for
+  the port), 260924 in `refs/uefi-extracted/`, old slot a in `refs/uefi-backup-extracted/` (all three
+  have the same file names; 91/175 files differ between versions).
 
   | Group | Modules seen |
   | --- | --- |
@@ -161,7 +174,8 @@ From ios-hyper's `uefi/build.sh` and `Documentation/porting.md` (step 2):
 
 ## Open questions
 
-- Do our 261127 `uefi_a` drivers differ from the 260924 set we extracted? (Pull them from the phone.)
+- ~~Do our 261127 `uefi_a` drivers differ from the 260924 set?~~ Yes — pulled: 91/175 files differ
+  (same names, rebuilt Nov 27 2026); use `refs/uefi-current-extracted/` for `Binaries/`.
 - Which vendor drivers need popsicle-like binary patches, and do the stock drivers boot unpatched
   under Mu-Silicium first?
 - Loader/payload base addresses that survive `fastboot boot`/ABL on SM8735 (no boot yet).

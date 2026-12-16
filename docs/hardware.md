@@ -94,6 +94,20 @@ Extra hardware level facts from the bootloader log: platform `QRD` subtype `0`, 
 SKU ID `2`, UEFI `6.0.260924.BOOT.MXF.2.5.1-00294-PAKALA-1` (Sep 24 2026), loader build Sep 24 2026.
 `nt_uefi.img` holds device identifiers (serial/ECID/JTAG) — private, never commit or share.
 
+### Current build `261127` slot `_a` dump (2026-12-16)
+
+From `~/Desktop/dump`, copied to `refs/phone-current/` (247 MB):
+
+| File | Size / SHA-256 | Facts |
+| --- | --- | --- |
+| `uefi_a.img` | 5,242,880 B / `9508a5c9…ac388fe` | ELF64 `PT_LOAD` at `0xA7000000`, filesz/memsz `0x2A8000`, FV at +`0x1000` (same FD layout as 260924); rebuilt **Nov 27 2026**, `BOOT.MXF.2.5.1-00294-PAKALA-1`; 175 drivers extracted to `refs/uefi-current-extracted/` (91/175 files differ from 260924, same names) |
+| `dtbo_a.img` | 52,428,800 B / `4c4bf125…f9936a4` | **149 overlays**, Nothing overlay (matrix_leds + focaltech) at index **145** (312,309 B) — matches live `ro.boot.dtbo_idx=145` |
+| `vendor_boot_a.img` | 100,663,296 B / `2378781d…eba5614` | vendor_boot v4; ramdisk 9,081,813 B; DTB section 8,293,259 B = 19 FDTs |
+| `boot_a.img` | 100,663,296 B / `0bf5a770…d2d0f09` | header v4; kernel `6.6.127-android15-8-g48ecd0dc7be8-ab16146939-4k` |
+
+Kernel build progression seen: old slot a `…-ab15218529-4k` → OTA 260924 `…-ab15756704-4k` → current
+261127 `…-ab16146939-4k`.
+
 ## SoC blocks (from the merged `phone.dts` + NothingOSS kernel source)
 
 Held against the phone's device tree by `tools/boards.py compare metroid --dts phone.dts`: 35 values
@@ -169,9 +183,10 @@ Generator quirks found in `tools/boards.py new` (worth reporting upstream):
 - [x] `/proc/cmdline`: `msm_drm.dsi_display0=qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd` — panel confirmed
 - [x] `ro.boot.dtbo_idx=145` — overlay 145 confirmed
 - [ ] Bootloader unlock (`ro.boot.flash.locked` was `1` at pull time) and `fastboot getvar product/unlocked`
-- [ ] Slot partitions from the running build `C5.0-261127-1550` (`--partitions`): `dtbo_a`, `vendor_boot_a`,
-      `boot_a`, `init_boot_a`, `vbmeta_a`, `uefi_a`, `xbl_a`, `abl_a`, `bluetooth` (the Dec 5 backup only
-      has slot b = 260924 and an older slot a; see "Partition backup")
+- [x] Current-built slot a dump (2026-12-16): `boot_a`, `dtbo_a`, `uefi_a`, `vendor_boot_a` analysed
+      (`docs/uefi.md`, `refs/phone-current/`). Still to pull for the current build: `init_boot_a`,
+      `vbmeta_a`, `xbl_a`, `abl_a`, `bluetooth_a` (the Dec 5 backup only has slot b = 260924 and an
+      older slot a)
 - [ ] PMIC arbiter version register, PMIC slave ids (PON on PMK8550 and RTC known from the tree; flash LED
       not found yet). Haptic chip confirmed: Awinic **AW86938** (UEFI log)
 - [ ] Flash LED / torch part and wiring (not identified from the overlay yet)

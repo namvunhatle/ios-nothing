@@ -149,6 +149,15 @@ UEFI/boot-chain partitions in `refs/phone-backup/`, 177 MB):
   len `0x11000000`). **The log contains the phone's serial/ECID/JTAG ID: private, never commit.**
 - Details: [uefi.md](uefi.md) and [hardware.md](hardware.md).
 
+### Current build dump (2026-12-16, `~/Desktop/dump` → `refs/phone-current/`)
+
+Fresh slot a dump from the running build (`C5.0-261127-1550`): `boot_a.img` (kernel
+`6.6.127-android15-8-g48ecd0dc7be8-ab16146939-4k`), `dtbo_a.img` (149 overlays, Nothing overlay at
+index 145), `vendor_boot_a.img` (v4, 19 FDTs, ramdisk 9,081,813 B), `uefi_a.img` (rebuilt Nov 27
+2026, ELF `PT_LOAD` still at `0xA7000000` size `0x2A8000`; 175 drivers extracted to
+`refs/uefi-current-extracted/` — 91/175 files differ from the 260924 set). SHA-256 values in
+[hardware.md](hardware.md).
+
 ## Reproducibility notes
 
 - All boot/firmware images extracted so far matched the SHA-256 values in

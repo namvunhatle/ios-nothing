@@ -29,6 +29,10 @@ gMemoryDescriptor[] = {
   {"XBL_Ramdump",        0xB8000000, 0x001C0000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
   {"Display_Demura",     0xB81C0000, 0x02C80000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
   {"DXE_Heap",           0xBAE40000, 0x1D1C0000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK_XN},
+  // HakiOS: where the boot shim copies the "XNUP" payload (64 MB). Inside ABL's available
+  // 0xE2320000..0xFF800000, free in the live DT reserved-memory and outside every region below;
+  // reserved so nothing in UEFI allocates over it. Must match XnuLoader.h / BootShim PAYLOAD_BASE.
+  {"XNU Payload",        0xE4000000, 0x04000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
   {"Display_Reserved",   0xFC800000, 0x02B00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
 
   // Other Memory Regions

@@ -74,6 +74,16 @@
 		codec-reset = <150>;
 	};
 
+	// The HakiOS loader (arch/arm64/boot/) under this phone's UEFI. fb-base is the DT's splash_region
+	// (0xFC800000, 0x2B00000), the same region the UEFI keeps as Display_Reserved; fb-width/height are
+	// the panel's 1260x2800 and tell it apart from popsicle's board at the same framebuffer base.
+	// The loader has not printed "display 1260 x 2800 at fc800000" on the phone yet.
+	loader {
+		fb-base = <0xFC800000>;
+		fb-width = <1260>;
+		fb-height = <2800>;
+	};
+
 	// Our Mu-Silicium metroidPkg image (uefi/metroid.toml: FD base 0xA7100000, size 0x300000,
 	// Android boot image header v4).
 	uefi {

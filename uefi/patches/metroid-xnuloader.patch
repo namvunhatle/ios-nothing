@@ -1,0 +1,11 @@
+--- a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/XnuLoader.h
++++ b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/XnuLoader.h
+@@ -10,7 +10,7 @@
+ // (ends 0xD8800000) and trust_ui_vm_region (starts 0xF3800000). Must match mkxnuimg-popsicle.py, the
+ // "XNU Payload" entry of popsiclePkg's MemoryMapLib and PAYLOAD_BASE in xnuloader/loader.c.
+ //
+-#define XNU_PAYLOAD_BASE      0xE0600000ULL
++#define XNU_PAYLOAD_BASE      0xE4000000ULL
+ #define XNU_PAYLOAD_MAX_SIZE  0x04000000ULL
+ #define XNU_PAYLOAD_MAGIC     0x50554E58 // "XNUP"
+ 

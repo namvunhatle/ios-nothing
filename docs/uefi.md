@@ -218,37 +218,60 @@ the patches: `SPMIDxe` `0x2E98` (function prologue → `mov w0,wzr; ret`), `Butt
 
 | Directory / file | What it is | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `diag-sec/Mu-metroid-sec.img` | `-DPOPSICLE_SEC_PROBE=1`: SEC fills `Display_Reserved` white, waits 10 s, PSCI resets; SmBiosTableDxe removed, no driver patches | 2,023,424 | `e88ed131382f9c1b7a029a46f99a5f98cef4a6445cace9cb60c9f5b61c8be510` |
-| `diag-log/Mu-metroid-log.img` | `PcdFrameBufferDelay=30000`, SmBiosTableDxe removed, raw 261127 drivers | 2,023,424 | `40a7b524af577ad5b50f1a79e1e081765d2f80a4c2d89968d96daab4a7843d24` |
-| `core/Mu-metroid-core.img` | SmBiosTableDxe removed, raw drivers, delay 1000 | 2,023,424 | `8bb45b70e3b1292fb6baa958f6b05e8dc037ebf9f7aae4f2905eccc9e0052574` |
-| `patched/Mu-metroid-patched.img` | SmBiosTableDxe removed + all `uefi/patches/` drivers, delay 1000 | 2,023,424 | `6f61132eb958bb02f365bdcdd20646c4547db6f195c676292efebb81ba359a19` |
-| `diag-log-patched/Mu-metroid-log-patched.img` | as patched + `PcdFrameBufferDelay=30000` | 2,023,424 | `2fdf2bf1dfc4d67beee22b5a9da2ce39dd0d732ac636dec584b7cf7a94a1da52` |
-| first build `Mu-metroid.img` | original (SmBiosTableDxe still present, raw drivers) | 2,027,520 | `b85f6aa2a9dfbebdefd8ac680488b3b2e24164b910df6ade0753afd91dca11c1` |
+| `diag-sec/Mu-metroid-sec.img` | `-DPOPSICLE_SEC_PROBE=1`: SEC fills `Display_Reserved` white, waits 10 s, PSCI resets; SmBiosTableDxe removed, XNU Payload reserved, no driver patches | 2,023,424 | `9b825a8ac30f0a4910fd47822aa8b984da1ca6d3deac0056f305b39b6451469e` |
+| `diag-log/Mu-metroid-log.img` | `PcdFrameBufferDelay=30000`, SmBiosTableDxe removed, XNU Payload reserved, raw 261127 drivers | 2,023,424 | `7f93e7108c61f3f54e9707499db21f7d83e3a087febce9114fadfed6597bd4c4` |
+| `core/Mu-metroid-core.img` | SmBiosTableDxe removed, XNU Payload reserved, raw drivers, delay 1000 | 2,023,424 | `d45723cc118fa9c8387931cb573d1be7fa2cebf89a6eed83d8fdf14c09b101a4` |
+| `patched/Mu-metroid-patched.img` | SmBiosTableDxe removed + all `uefi/patches/` drivers, XNU Payload reserved, delay 1000 | 2,023,424 | `e2b455d0569e3b56b74de16e091f112068eac8ffa679e8d7f79aff97c3f05c06` |
+| `diag-log-patched/Mu-metroid-log-patched.img` | as patched + `PcdFrameBufferDelay=30000` | 2,023,424 | `72b08dfb38fd0d15f8412bf24bb0f69bc67780054a5e53db568eef25522a3b0e` |
+| `hakios/boot.img` | full HakiOS boot image: Android boot v4, BootShim + FD + XNUP payload + live DTB | 9,146,368 | `6f880579a7d7ec1fe93d739689eadc2854c93f50d5a2f1091a9f6e79db6802a7` |
+| `hakios/metroid.payload` | XNUP: `loader.efi` 463,360 B (PE base `0xE8000000`, `PAYLOAD_BASE=0xE4000000`), `kernel` 20,128,504 B, `cmdline` (`phone_first`) | 20,592,120 | `3233a9c194546c006123c2cabac6d72b4a5d076ce198dcb1a3c4435bf1947606` |
+| first build `Mu-metroid.img` | original (SmBiosTableDxe still present, raw drivers, before XNU Payload reservation) | 2,027,520 | `b85f6aa2a9dfbebdefd8ac680488b3b2e24164b910df6ade0753afd91dca11c1` |
 
-Each image passed the same structural check as the first build: gzip kernel = `BootShim.bin` +
-`SILICIUM_UEFI.fd`, appended bytes = `fdt-live.dtb`, FD exactly 3 MB.
+Each small image passed the same structural check as the first build: gzip kernel = `BootShim.bin`
++ `SILICIUM_UEFI.fd`, appended bytes = `fdt-live.dtb`, FD exactly 3 MB. Final FD hashes:
+`4a805b2d…64cdb` (core/diag raw, size 3,145,728) and `160bd9f1…c3ec` (patched/hakios);
+`hakios/BootShim.bin` 176 B sha256 `45de63f1…909647`.
+
+### HakiOS boot image wired (2026-12-16, offline)
+
+- Payload/loader bases chosen and checked free against live DT `reserved-memory`, ABL
+  `Final RAM Partitions` and `MemoryMapLib`: **`PAYLOAD_BASE = 0xE4000000`** (64 MB;
+  `0xE4000000..0xE8000000`) and **loader base `0xE8000000`**.
+- `MemoryMapLib` now reserves `{"XNU Payload", 0xE4000000, 0x04000000, ... Reserv}`;
+  `uefi/patches/metroid-xnuloader.patch` changes `XnuLoader.h`'s `XNU_PAYLOAD_BASE` from popsicle's
+  `0xE0600000` to `0xE4000000` (compiled into `BdsDxe.efi`: the binary has the `0xE4000000` literal,
+  none for `0xE0600000`).
+- BootShim compiled with `-DPAYLOAD_BASE=0xE4000000`: disassembly now has the FD copy loop to
+  `0xA7100000` (`0x300000` bytes) and after it the `XNUP` check + payload copy loop to
+  `0xE4000000` (`mov x5, #0xe4000000` at `0x84`). Loader linked with
+  `LOADER_CFLAGS="-DPAYLOAD_BASE=0xE4000000ULL" LOADER_BASE=0xE8000000` (PE ImageBase
+  `0xE8000000`, embeds `metroid`); `kernel` contains the 20,128,504 B `mach.development.bcm2837`
+  (SHA-256 `7c95519a…c2f9cd2`).
+- Fork `namvunhatle/ios-hyper` commit `17a234f`: loader knows boards by framebuffer base **and**
+  size (`fb-width`/`fb-height`; metroid `0xFC800000`, 1260×2800 vs popsicle wildcard at the same
+  base) and `mkboot.py` writes Android boot header **v4** (4096-page, signature block 4096 zeros).
+  `board.dts` now carries `loader { fb-base = <0xFC800000>; fb-width = <1260>; fb-height = <2800>; }`
+  and `uefi { fd-base = <0xA7100000>; fd-size = <0x300000>; header-version = <4>; }`.
+- Full build: `make loader` (with `LOADER_CFLAGS="-DPAYLOAD_BASE=0xE4000000ULL"
+  LOADER_BASE=0xE8000000`), BootShim with `PAYLOAD_BASE`, then
+  `python3 tools/image.py build --board metroid --uefi DIR --out OUT` (DIR has `SILICIUM_UEFI.fd`,
+  `BootShim.bin`, `device-tree.dtb`) produces `boot.img` + `metroid.payload` + manifest;
+  manifest now records `code.changed: false` at fork commit `17a234f`.
+- `hakios/boot.img` verified: header v4 (`kernel_size` 9,132,331, `ramdisk_size` 5 `dummy`,
+  `header_size` 1584, `signature_size` 4096); gzip kernel decompresses to `BootShim.bin` (176 B) +
+  FD (3,145,728 B) + `metroid.payload` (20,592,120 B) + 8 zero pad; appended FDT is exactly
+  `fdt-live.dtb` (738,235 B, `d00dfeed`); payload magic `XNUP`, size 20,592,112, entries
+  `loader.efi`/`kernel`/`cmdline` parse cleanly. `tools/image.py verify` (fork commit `6922690`
+  adds the header v4 reader) reports `metroid, 17a234f, phone_first: as its manifest says`.
+  The private build inputs are beside it in `refs/uefi-metroid-out/hakios-uefi-inputs/`.
 
 ### Still open offline
 
-- Wire the HakiOS payload into the UEFI boot image: candidate `PAYLOAD_BASE = 0xE4000000` (64 MB)
-  and loader base `0xE8000000` are inside ABL's `0xE2320000..0xFF800000`, free of DT reserved-memory
-  and of every `MemoryMapLib` region; still to change are `XnuLoader.h`'s popsicle `0xE0600000`,
-  a `MemoryMapLib` `XNU Payload` reserval, BootShim's `PAYLOAD_BASE`, and the boot image
-  assembly (`mkbase.py` currently hardcodes popsicle's bases). BootShim still has no
-  `PAYLOAD_BASE`/`XNUP` payload (fine for the first UEFI display test, needed before starting
-  HakiOS from the menu).
-- `board.dts` now records the `uefi { fd-base = 0xA7100000; fd-size = 0x300000; header-version = 4; }`
-  section matching `metroid.toml`. A `loader { fb-base = <0xFC800000>; }` section (the DT's
-  `splash_region`) is not committed yet: it is also popsicle's `fb_base`, and `tools/boards.py check`
-  refuses two boards with the same framebuffer base when both packages are in the checkout. In a
-  temporary metroid-only checkout (popsicle package moved out), loader.efi embedded `metroid` and
-  `make image DEVICE=metroid` produced `build/images/metroid/metroid.payload` (20,591,608 B, XNUP
-  20,591,600) — no `boot.img` without `firmware/metroid/uefi/` in the kernel checkout.
-- HakiOS kernel build (20,128,504 B, SHA-256 `7c95519a…c2f9cd2`) and QEMU tests (`make qemu`, all
-  three scripts including 34 kernel tests / 1477 checks) passed; loader (`loader.efi` 462,848 B)
-  built. `make check` passes on the ARM64 VM (exit 0, host + aarch64 tests) after the two fork fixes;
-  see [docs/offline-prep.md](offline-prep.md) for the packages, audio-graph stubs and test-fix details.
+- Real Darwin on phone still needs the Apple identity (`identity.h` in loader; current loader is
+  placeholder, so only the open HakiOS kernel/G3 run is ready; `phone_first` boot args).
 - Real run: `fastboot boot` + screen photo + `nt_uefi` log (bootloader unlock still pending).
+  Suggested order after unlock: `diag-sec` → `diag-log`/`diag-log-patched` →
+  `patched/Mu-metroid-patched.img` → `hakios/boot.img`.
 
 ## What a port needs (as built)
 

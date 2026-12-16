@@ -48,11 +48,13 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
       (DEBUG, 49 images verified) in `refs/uefi-metroid-out/`
 - [x] Rebuild with `SmBiosTableDxe` removed and port the applicable ios-hyper/OnePlus driver
       workarounds (`uefi/patches/`) → `Mu-metroid-patched.img` 2,023,424 B (SHA-256
-      `6f61132e…59a19`), plus private `diag-sec` / `diag-log` / `diag-log-patched` images and
+      `e2b455d0…f05c06`), plus private `diag-sec` / `diag-log` / `diag-log-patched` images and
       memory-map/boot-image checks in docs/uefi.md
 - [x] Build the HakiOS kernel and loader on ARM64 and pass `make qemu` (34 kernel tests, 1477
-      checks, SMP and boot scripts); `metroid.payload` built in a temporary metroid-only setup
-      (docs/offline-prep.md)
+      checks, SMP and boot scripts); wire payload base `0xE4000000` / loader base `0xE8000000`
+      into `XnuLoader.h`, `MemoryMapLib`, BootShim and boot v4 `mkboot.py`; resolve the popsicle
+      fb-base collision with loader `fb-width`/`fb-height`; build `hakios/boot.img` 9,146,368 B
+      (SHA-256 `6f8805…6802a7`) in docs/uefi.md
 - [x] Repository infrastructure: CI, release workflow, issue templates, milestones, issues
 
 ### Needs the phone

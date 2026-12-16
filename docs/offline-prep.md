@@ -98,7 +98,7 @@ The fork's `kernel/build.sh` was also recorded non-executable (`100644`) and is 
 - `metroidPkg` build: update + build **Success** (49 images verified, 14 s) → `SILICIUM_UEFI.fd`
   3,145,728 B, `Mu-metroid.img` 2,027,520 B in `refs/uefi-metroid-out/` (see docs/uefi.md).
 - Later same day: rebuilt with `SmBiosTableDxe` removed and the ported driver workarounds
-  (`uefi/patches/`) → `Mu-metroid-patched.img` 2,023,424 B, SHA-256 `6f61132e…59a19`; private
+  (`uefi/patches/`) → `Mu-metroid-patched.img` 2,023,424 B, SHA-256 `e2b455d0…f05c06`; private
   diag images and map/boot-image checks recorded in docs/uefi.md.
 - Sources committed in this repo under `uefi/metroidPkg/` + `uefi/metroid.toml`; build steps in
   `uefi/README.md`.
@@ -118,24 +118,43 @@ for XNU's `exporthdrs`) and `qemu-system-arm qemu-efi-aarch64` (QEMU `virt` with
   - `drivers/board/sm8850_dsp.c` includes three audio-graph headers made from a phone's ACDB and
     never committed; the build used the same stand-ins as `kernel/syntax-check.sh`, written
     untracked to `$XNU_SRC/bsd/dev/board/sm8850_adsp_{graph,graph_rec,voice}.h`.
-- **Loader**: `make loader` built `loader.efi` 462,848 B with a placeholder identity (no
-  `../ios27/DeviceTree.bin` on the VM). `build/boards/platforms.h` from the normal checkout lists
-  only `popsicle` and `qemu-virt`: metroid has no `loader { }` section yet, and its DT-backed
-  candidate `fb-base = 0xFC800000` is also popsicle's `fb-base`, which `tools/boards.py check`
-  rejects when both packages are present. In a temporary metroid-only setup (popsicle package
-  moved out, `loader { fb-base = <0xFC800000>; }` added locally, not committed), loader.efi embedded
-  `metroid` and `make image DEVICE=metroid` built `build/images/metroid/metroid.payload`
-  (20,591,608 B, XNUP size 20,591,600) + `manifest.json` + `README.md`. `boot.img` was not made:
-  the kernel checkout has no `firmware/metroid/uefi/{SILICIUM_UEFI.fd,BootShim.bin,device-tree.dtb}`
-  (phone files live in `refs/`, never committed). The checkout restored afterwards.
+- **Loader**: `make loader` built `loader.efi` with a placeholder identity (no
+  `../ios27/DeviceTree.bin` on the VM). Fork commit `17a234f` lets the loader tell two boards
+  apart at the same framebuffer base by `fb-width`/`fb-height` (metroid 1260×2800; popsicle has
+  no size = wildcard) and lets `mkboot.py` write Android boot header v4. `board.dts` now has
+  `loader { fb-base = <0xFC800000>; fb-width = <1260>; fb-height = <2800>; }` and
+  `uefi { fd-base = <0xA7100000>; fd-size = <0x300000>; header-version = <4>; }`; with both
+  metroid and popsicle packages present `tools/boards.py check` passes (3 boards, 3 SoCs).
+  Loader rebuilt for the phone with `LOADER_CFLAGS="-DPAYLOAD_BASE=0xE4000000ULL"
+  LOADER_BASE=0xE8000000`: 463,360 B, embeds `metroid`, PE ImageBase `0xE8000000`.
+- **HakiOS boot image (offline wiring, 2026-12-16)**:
+  - `MemoryMapLib` reserves `XNU Payload` at `0xE4000000` size `0x04000000`;
+    `uefi/patches/metroid-xnuloader.patch` sets `XnuLoader.h` payload base to `0xE4000000`
+    (metroid build applied it after ios-hyper's Mu-Silicium patch; `BdsDxe.efi` contains the
+    `0xE4000000` literal and none for popsicle's `0xE0600000`). All final FD builds include both
+    changes and were rebuilt (patched FD `160bd9f1…c3ec`, core/diag FD `4a805b2d…64cdb`).
+  - BootShim rebuilt with `-DPAYLOAD_BASE=0xE4000000` (176 B): disassembly shows the FD copy loop
+    to `0xA7100000` (`0x300000`) then the `XNUP` copy loop to `0xE4000000`.
+  - Private UEFI dir for `tools/image.py build`: `SILICIUM_UEFI.fd` (patched FD, XNU Payload
+    reserved) + `BootShim.bin` (payload variant) + `device-tree.dtb` (`fdt-live.dtb`).
+    `python3 tools/image.py build --board metroid --uefi DIR --out OUT` produced
+    `build/images/metroid/{boot.img,metroid.payload,manifest.json,README.md}`; manifest
+    `code.changed: false` at fork `17a234f`, kernel `7c95519a…c2f9cd2`, loader
+    `3eaa7678…98aa26`, defconfig `phone_first` cmdline.
+  - `hakios/boot.img` 9,146,368 B SHA-256 `6f8805…6802a7`; `hakios/metroid.payload` 20,592,120 B
+    SHA-256 `3233a9…1947606`. Verified: header v4 (`ks=9,132,331`, ramdisk `dummy`, header size
+    1584, sig size 4096), gzip kernel = BootShim (176) + FD (3,145,728) + payload (20,592,120) +
+    8 zero pad; appended DTB = live FDT (738,235 B); payload `XNUP` entries `loader.efi` (463,360),
+    `kernel` (20,128,504), `cmdline` (144 B). Fork commit `6922690` adds header v4 to
+    `tools/image.py`'s reader and `tools/image.py verify` reports
+    `metroid, 17a234f, phone_first: as its manifest says`. Private build inputs are in
+    `refs/uefi-metroid-out/hakios-uefi-inputs/`.
 - **QEMU**: `make qemu` exited 0: `qemu_boot_test.sh` (loader + kernel + shell tests, no panic),
   `qemu_post_test.sh` (34 of the kernel's tests, 1477 checks passed, 0 failed) and
   `qemu_smp_test.sh` (4 processors and 1 processor, no panic) all passed.
-- Candidate HakiOS payload regions checked offline against the live DT reserved-memory, the ABL
-  `Final RAM Partitions` and `MemoryMapLib`: `PAYLOAD_BASE = 0xE4000000` (64 MB) and loader base
-  `0xE8000000` are free (inside ABL's `0xE2320000..0xFF800000`, no DT/UEFI overlap). `XnuLoader.h`
-  in the fork still hardcodes popsicle's `0xE0600000` and BootShim has no `PAYLOAD_BASE` yet, so
-  wiring the payload into the UEFI image is still to do.
+- HakiOS payload regions `PAYLOAD_BASE = 0xE4000000` (64 MB) and loader base `0xE8000000` were
+  checked free against the live DT reserved-memory, ABL `Final RAM Partitions` and
+  `MemoryMapLib`, and wired into `hakios/boot.img` (see the HakiOS boot image bullet above).
 
 ### Toolchain — complete inside the VM
 

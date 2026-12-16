@@ -35,6 +35,26 @@ a different build without those OnePlus/Oplus routines, so there is no verified 
 them; they are left untouched. The on-screen debug build (`diag-log`) is meant to show whether
 PMIC init needs another patch on this phone.
 
+## HakiOS payload base: `metroid-xnuloader.patch`
+
+ios-hyper's `mu-silicium.patch` adds `XnuLoader.h` with popsicle's payload address
+`0xE0600000`. Metroid's payload lives at **`0xE4000000`** (64 MB, inside ABL's available
+`0xE2320000..0xFF800000`, free of DT reserved-memory and of every `MemoryMapLib` region). After
+applying ios-hyper's Mu-Silicium patch, apply `metroid-xnuloader.patch` in the Mu-Silicium tree:
+
+```sh
+cd Mu-Silicium && git apply <repo>/uefi/patches/metroid-xnuloader.patch
+```
+
+It changes only `XNU_PAYLOAD_BASE` in `Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/XnuLoader.h`
+to `0xE4000000ULL`; the payload copy loop in `BootShim.S` is enabled at build time with
+`-DPAYLOAD_BASE=0xE4000000` (the `BootShim.bin` for `hakios/boot.img` is compiled with
+`make REQUIRES_KERNEL_HEADER=1 FD_BASE=0xA7100000 FD_SIZE=0x300000 CFLAGS="--target=aarch64-linux-gnu -DPAYLOAD_BASE=0xE4000000"`),
+and the loader is linked with `LOADER_CFLAGS="-DPAYLOAD_BASE=0xE4000000ULL" LOADER_BASE=0xE8000000`.
+`MemoryMapLib` reserves the same range as `{"XNU Payload", 0xE4000000, 0x04000000, ... Reserv}`.
+`metroid-xnuloader.patch` is not a driver patch; `patch-metroid-drivers.py` only edits the
+extracted drivers in `Binaries/metroid/`.
+
 ## How to use
 
 ```sh

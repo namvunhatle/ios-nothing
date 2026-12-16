@@ -73,7 +73,7 @@ Sources (all private, kept outside the repository in `refs/`):
 | RAM (this phone) | **Installed 12288 MB** (`0x300000000`), available 11982 MB (`0x2ECE3E000`), memory base `0x80000000`; DDR up to 4224 MHz, current 2096 MHz | log (the phone is the 12 GB variant) |
 | Storage | UFS, SKhynix `HN8T174EJKX075`, firmware `A304` | log |
 | Haptic part | **Awinic AW86938** (`I2CHapticDxe: detected aw86938`, driver v1.5.0); `f0=1711` Hz, `f0_pre=1700`, cal limits 1445–1955, cal data `0x03`; SMEM params `0x6AF 0x6CC 0x3 0x153 0x115 0xE1`; exposed on the cmdline as `haptic.uefi_f0=1711 haptic.uefi_f0_calidata=3` | log + live cmdline |
-| xbl / abl | `xbl_a.img` (6,291,456 B) is an ELF32 **RISC-V** binary; `abl_a.img` (8,388,608 B) an ELF32 ARM binary | `file`; xbl_config `0x578312ff…`, devcfg `0xe358ad06…` |
+| xbl / abl | `xbl_a.img` (6,291,456 B) is an ELF32 **RISC-V** binary; `abl_a.img` (8,388,608 B) an ELF32 ARM binary | `file`; Dec 5 backup slot a: xbl_config_a `0x578312ff…`, devcfg_a `0xe358ad06…` |
 | Other partitions in the backup | `toolsfv.img` (1 MB, a small FV), `uefivarstore.img` (512 KB, `PTBL` variable store), `spunvm.img`, `vm-bootsys_*`, `nt_kmsg.img`, `nt_log.img`, `nt_reserve1/2.img`, `rawdump.img`, `modem_a/b` (367 MB each), `dsp_a/b` (67 MB), `bluetooth_a/b` (8 MB), full A/B firmware set | directory listing |
 
 ### UEFI memory map printed by the bootloader ("Final RAM Partitions")
@@ -123,7 +123,7 @@ popsicle's loader reports as its framebuffer base, so it is the first candidate 
   | Power / clocks | `PmicDxe` (`PmicDxeLa`), `PmicGlinkDxe`, `ClockDxe`, `RpmhDxe`, `RscDxe`, `CmdDbDxe`, `PwrUtilsDxe`, `NpaDxe`, `VcsDxe`, `SPMIDxe`, `TsensDxe`, `CPRDxe`, `DDRInfoDxe`, `QcomChargerDxe` (`QcomChargerDxeLA`), `ChargerExDxe`, `UsbPwrCtrlDxe` |
   | USB | `UsbInitDxe`, `UsbfnDwc3Dxe`, `UsbConfigDxe`, `UsbDeviceDxe`, `UsbBusDxe`, `UsbKbDxe`, `UsbMassStorageDxe`, `XhciDxe`, `XhciPciEmulationDxe` |
   | Trust / boot | `TzDxe` (`TzDxeLA`), `ScmDxeCompat`, `VerifiedBootDxe`, `ShmBridgeDxe`, `FeatureEnablerDxe`, `PILDxe`, `PILProxyDxe`, `QcomBds`, `BootloaderLoggingDxe`, `NT_DeviceInfoDxe` (Nothing's own), `QcomChargerApp`, `Ebl` |
-  | Raw files | `BDS_Menu.cfg` (Qualcomm stock menu), 64 `Panel_*.xml` including **`Panel_rm692j0_120hz_fhd_plus_dsc_cmd.xml`**, `SecParti.cfg`, `uefiplat.cfg`/`uefipil.cfg` (deprecation notes only, configuration moved to device tree), `logo1.bmp` |
+  | Raw files | `BDS_Menu.cfg` (Qualcomm stock menu), 62 `Panel_*.xml` + `PanelSimConfig.csv` including **`Panel_rm692j0_120hz_fhd_plus_dsc_cmd.xml`**, `SecParti.cfg`, `uefiplat.cfg`/`uefipil.cfg` (deprecation notes only, configuration moved to device tree), `logo1.bmp` (68 raw files in all, per set) |
 
 - **Panel configuration from the phone's own UEFI**: `Panel_rm692j0_120hz_fhd_plus_dsc_cmd.xml` —
   "RM692J0 Boe Single DSI DSC Command Mode Amoled Panel (1260x2800 24bpp)", horizontal porch

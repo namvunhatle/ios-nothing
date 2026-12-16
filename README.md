@@ -17,10 +17,10 @@ Qualcomm phone.
 | Codename | `metroid` (board `arbok`) |
 | SoC | Qualcomm SM8735 (Snapdragon 8s Gen 4), platform `tuna` / `sun` |
 | GPU | Adreno 825 |
-| Display | 6.67" flexible AMOLED, 2800 × 1260 (portrait 1260 × 2800), 10-bit, 120 Hz — live DT timings: 120 / 90 / 60 Hz (`timing@0/1/2`), panel `rm692j0` (BOE RM692J0, DSC command mode); 460 dpi (community recovery config) |
+| Display | AMOLED (BOE RM692J0), **2800 × 1260** (portrait 1260 × 2800), 10-bit, **120 Hz** — live DT timings 120 / 90 / 60 Hz (`timing@0/1/2`), DSC command mode; active area 70 × 154 mm from DT; 460 dpi (community recovery config) |
 | Kernel | GKI 6.6 (`NothingOSS/android_kernel_msm-6.6_nothing_sm8735`) |
 | Nothing OS builds | phone runs `C5.0-261127-1550` (slot `_a`); offline images analysed from `Metroid_C5.0-260924-2115` (slot b of the Dec 5 backup matched it) |
-| Quirks | Glyph Matrix (489-LED rear matrix), A/B + dynamic partitions, boot image header v4 |
+| Quirks | Glyph Matrix (489 LEDs per Nothing's public spec; `Nothing,matrix_leds_spi` in DT), A/B + dynamic partitions, boot image header v4 |
 
 More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md).
 
@@ -34,7 +34,7 @@ More detail and where each fact comes from: [docs/hardware.md](docs/hardware.md)
 | G3 | HakiOS loader + kernel log on the phone's screen (`phone_first`) | Not started |
 | G4 | First Darwin frame (software drawing, `gpu=0`) | Not started |
 | G5 | Input and display: touch, buttons, brightness, thermal, CPU frequency, battery | Not started |
-| G6 | Radios and peripherals: Wi-Fi/BT (WCN7750), modem, sound (WCD939x/WSA884x), cameras, GPU (Adreno 825), Awinic haptics, sensors, Glyph Matrix | Not started |
+| G6 | Radios and peripherals: Wi-Fi/BT (WCN7750), modem, sound (WCD939x codec + 2× TFA98xx amps; WSA/SoundWire path disabled in DT), cameras, GPU (Adreno 825), Awinic AW86938 haptics, sensors, Glyph Matrix | Not started |
 | G7 | Persistent install: DSU storage, slot B boot menu, updates, rollback | Not started |
 
 "Seen on the phone", "passes host checks" and "compiles" are kept apart on purpose; nothing in the

@@ -173,6 +173,16 @@ index 145), `vendor_boot_a.img` (v4, 19 FDTs, ramdisk 9,081,813 B), `uefi_a.img`
 `ornnv10.bin` extracted to `refs/phone-current/bluetooth/`). SHA-256 values in
 [hardware.md](hardware.md).
 
+## Firmware audit (2026-12-16)
+
+Every value in `docs/hardware.md`, `docs/uefi.md`, `board.dts` and `soc.dtsi` was re-checked against
+the live FDT, `vendor`/`odm` image, current slot-a dump and the Dec 5 backup. Corrections made:
+display is 120 Hz (live DT timings 120/90/60 Hz; the recovery `TW_FRAMERATE=144` was not the panel
+rate); flash/torch is PMXR2230 `qcom,flash_led@ee00` (`qcom,qti-pm8350c-flash-led`); audio active path
+is WCD939x + 2× TFA98xx on `i2c@a94000` (WSA884x / `wsa-macro` / WCD9378 are disabled in DT); SPMI
+PMIC enabled vs disabled nodes listed; only 62 `Panel_*.xml` in the UEFI raw files; display size is
+70 × 154 mm active area from DT (no 6.67" figure in the dump); UEFI hashes shortened consistently.
+
 ## Reproducibility notes
 
 - All boot/firmware images extracted so far matched the SHA-256 values in

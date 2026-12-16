@@ -14,8 +14,8 @@
 	features = <>;
 
 	// The panel: qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd ("rm692j0 amoled fhd+ 120hz cmd mode dsi boe panel with
-	// DSC"). In Nothing's QRD overlay it carries the 1260x2800 timing (timing@2) and the brightness entries below;
-	// confirm the active panel name from the phone's /proc/cmdline (msm_drm.dsi_display0=).
+	// DSC"), confirmed by the live cmdline (msm_drm.dsi_display0=qcom,mdss_dsi_rm692j0_120hz_fhd_plus_dsc_cmd).
+	// Live DT timings: timing@0/1/2 = 120 / 90 / 60 Hz, each 1260x2800; brightness entries below.
 	backlight {
 		type = "dcs";
 		panel-mode = "command";
@@ -41,6 +41,14 @@
 		name = "the PMK8550's RTC";
 	};
 
+	// Flash LED module on PMXR2230 (bus 0 slave 1): qcom,flash_led@ee00, compatible qcom,qti-pm8350c-flash-led,
+	// status ok; temp alarm pmxr2230-temp-alarm@a00 (slave 1). Candidate for the feature "torch-pm8350c" (same
+	// peripheral numbers as popsicle's module; not yet tried on hardware):
+	// torch {
+		// flash = <0x1ee>;
+		// alarm = <0x10a>;
+	// };
+
 	// Wi-Fi / Bluetooth: WCN7750 ("kiwi WLAN" + kiwi Bluetooth) per the Tuna QRD overlay. The tree associates a few
 	// values explicitly (enable-ppid 1675, sw-ctrl 80); the rest of the wiring and the driver for this part are
 	// documented in docs/hardware.md. Inspect with bt=-1 first.
@@ -51,6 +59,7 @@
 
 	// Touch: FocalTech (focaltech,fts_ts) on the SPI serial engine qupv3_se4_spi at 0xa90000, IRQ GPIO 176,
 	// reset GPIO 189, panel 1260x2800, up to 10 fingers. Supplies: vdd = L22B, iovcc = L1D (RPMh regulators).
+	// Vendor firmware: /vendor/firmware/focaltech_ts_fw_boe.bin (BOE panel).
 	// Left commented out until the feature ("touch-ft3658u" or the right FocalTech driver) is chosen and the
 	// remaining keys are filled from the template: clocks, vote-register, votes, bus-pins, io-supply.
 	// touch {

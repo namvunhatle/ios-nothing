@@ -29,7 +29,7 @@ next one is attempted. The gates mirror ios-hyper's `Documentation/porting.md`.
 
 - [x] Clone ios-hyper as the kernel/port reference
 - [x] Create the `metroid` device package skeleton with `tools/device.py init`
-- [x] Obtain the Nothing OS 5.0 boot/firmware images and the kernel source (full OTA still downloading)
+- [x] Obtain the Nothing OS 5.0 boot/firmware images and the kernel source (full OTA extracted)
 - [x] Set up the Linux ARM64 build machine (OrbStack, Ubuntu 26.04) with base toolchain and theos
 - [x] Extract `dtbo`, `vendor_boot`, `boot`, `init_boot`, `vbmeta*` and the 26 firmware partitions
 - [x] Decompile the merged phone device tree (Tuna base + Tuna QRD overlay 145) and run
